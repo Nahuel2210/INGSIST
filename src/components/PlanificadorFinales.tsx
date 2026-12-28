@@ -44,6 +44,7 @@ function MetaPps({ nombre, color, hoy, plan, minimo, exigido }: {
   minimo: number;
   exigido: number;
 }) {
+  const faltan = minimo - hoy;
   const ancho = (n: number) => `${(n / REGLA_PPS_PI.baseUnidades) * 100}%`;
   return (
     <div>
@@ -60,7 +61,10 @@ function MetaPps({ nombre, color, hoy, plan, minimo, exigido }: {
         <div className="absolute -inset-y-1 w-0.5 bg-texto" style={{ left: ancho(minimo) }} />
       </div>
       <p className="mt-1 text-sm text-suave">
-        Hacen falta {minimo} de {REGLA_PPS_PI.baseUnidades} ({exigido * 100}%).
+        Mínimo: {minimo} de {REGLA_PPS_PI.baseUnidades} ({exigido * 100}%).{' '}
+        <span className="font-semibold text-texto">
+          {faltan <= 0 ? 'Ya lo alcanzaste.' : faltan === 1 ? 'Te falta 1.' : `Te faltan ${faltan}.`}
+        </span>
       </p>
     </div>
   );
