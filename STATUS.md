@@ -16,6 +16,7 @@ App completa: las tres vistas, el motor de reglas y el respaldo funcionan.
 - [x] Planificador de finales, con turnos y simulación
 - [x] Promoción en espera y correlatividad final con final
 - [x] Botón Resetear plan
+- [x] Explicación del criterio de sugerencia y de las materias sin ubicar
 - [x] Guardado local, exportar, importar y reiniciar
 - [x] Escritorio y celular
 - [x] Deploy en Vercel: https://ingsist.vercel.app (cada push a `main` publica)

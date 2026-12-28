@@ -14,7 +14,7 @@ Planificador personal de **cursadas y finales** de Ingeniería de Sistemas, Plan
 ## Vistas
 
 1. **Mapa y Mi Estado:** grilla por año y cuatrimestre. Cambio de estado en un clic. Al señalar o elegir una materia se resaltan requisitos (directos e indirectos) y materias que destraba, con conexiones en escritorio y detalle textual. Filtros: todas, habilitadas para cursar, habilitadas para final, finales pendientes, promoción en espera, solo AUDeS.
-2. **Planificador de Cursadas:** línea de tiempo desde un inicio configurable (por defecto, 1° Cuat. 2027). Cada cuatrimestre suma horas semanales, ofrece solo materias que se dictan ahí y tienen requisitos cumplidos, marca en rojo lo que dejó de ser válido y lista lo que se habilita al terminar. Incluye sugerencia automática con máximo configurable (5) y **Resetear plan**, que vacía las cursadas planificadas sin tocar estados, cuatrimestres ni finales.
+2. **Planificador de Cursadas:** línea de tiempo desde un inicio configurable (por defecto, 1° Cuat. 2027). Cada cuatrimestre suma horas semanales, ofrece solo materias que se dictan ahí y tienen requisitos cumplidos, marca en rojo lo que dejó de ser válido y lista lo que se habilita al terminar. Incluye sugerencia automática con máximo configurable (5) y **Resetear plan**, que vacía las cursadas planificadas sin tocar estados, cuatrimestres ni finales. “¿Cómo recomienda?” explica el criterio y sus límites, y el aviso de materias sin ubicar dice cuáles son y qué les falta.
 3. **Planificador de Finales:** finales pendientes por impacto, turnos configurables con el cuatrimestre al que preceden, y simulación del requisito de PPS y PI.
 
 El encabezado, siempre visible, muestra cursadas y finales sobre 38 (Ingeniería) y sobre 16 (AUDeS).

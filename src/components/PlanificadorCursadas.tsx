@@ -1,10 +1,11 @@
-import { Plus, RotateCcw, Sparkles, TriangleAlert, X } from 'lucide-react';
+import { Info, Plus, RotateCcw, Sparkles, TriangleAlert, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { MATERIAS_POR_ID } from '../data/plan2023';
 import type { Cambiar } from '../hooks/useProgreso';
 import type { DatosGuardados, Periodo } from '../types';
-import { compararPorImpacto, nombreMateria, simularPlan, sugerirPlan, tieneCursada } from '../utils/correlativas';
+import { compararPorImpacto, motivosBloqueo, nombreMateria, simularPlan, sugerirPlan, tieneCursada } from '../utils/correlativas';
 import { MAXIMO_PERIODOS, cambiarInicio, clavePeriodo, nombrePeriodo, siguientePeriodo } from '../utils/periodos';
+import { CriterioSugerencia, SinUbicar } from './InfoPlan';
 import type { Pregunta } from './Dialogo';
 
 const TIPO_ARRASTRE = 'application/x-ingsist-cursada';
@@ -25,13 +26,16 @@ const simular = (d: DatosGuardados, plan = d.planCursadas) =>
 
 export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, preguntar }: Props) {
   const [maximo, setMaximo] = useState(5);
+  const [panel, setPanel] = useState<'criterio' | 'faltan' | null>(null);
+  const alternar = (p: 'criterio' | 'faltan') => setPanel((actual) => (actual === p ? null : p));
   const [sobre, setSobre] = useState<string | null>(null);
   const sim = useMemo(() => simular(datos), [datos]);
   const planificadas = new Set(Object.values(datos.planCursadas).flat());
   const cursando = Object.values(datos.estados).filter((e) => e === 'cursando').length;
   const sinUbicar = Object.keys(MATERIAS_POR_ID).filter(
     (id) => !tieneCursada(datos.estados[id]) && !planificadas.has(id),
-  ).length;
+  );
+  const faltantes = sinUbicar.map((id) => ({ id, motivos: motivosBloqueo(id, sim.estadoFinalSimulado) }));
 
   const ubicar = (id: string, periodo: Periodo) => {
     const clave = clavePeriodo(periodo);
@@ -70,7 +74,15 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
     const plan = sugerirPlan(datos.estados, datos.planCursadas, datos.turnosFinales, datos.periodos, maximo);
     const agregadas = Object.values(plan).flat().length - planificadas.size;
     if (!agregadas) {
-      avisar('No hay materias habilitadas para agregar con ese máximo. Probá sumando un cuatrimestre.');
+      const bloqueadas = faltantes.length > 0 && faltantes.every((f) => f.motivos.length > 0);
+      if (bloqueadas) setPanel('faltan');
+      avisar(
+        !faltantes.length
+          ? 'No queda ninguna materia por ubicar.'
+          : bloqueadas
+            ? 'Lo que falta ubicar está bloqueado por requisitos. Arriba te mostramos cuáles.'
+            : 'No hay materias habilitadas para agregar con ese máximo. Probá sumando un cuatrimestre.',
+      );
       return;
     }
     reemplazar(
@@ -127,6 +139,15 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
           <button
             type="button"
             className="boton"
+            aria-expanded={panel === 'criterio'}
+            aria-controls="info-plan"
+            onClick={() => alternar('criterio')}
+          >
+            <Info size={16} className="shrink-0" aria-hidden /> ¿Cómo recomienda?
+          </button>
+          <button
+            type="button"
+            className="boton"
             disabled={planificadas.size === 0}
             onClick={() =>
               reemplazar({ ...datos, planCursadas: {} }, 'Plan de cursadas vacío. Tus materias aprobadas no cambiaron.')
@@ -135,11 +156,26 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
             <RotateCcw size={16} className="shrink-0" aria-hidden /> Resetear plan
           </button>
         </div>
-        <p className="text-sm text-suave sm:ml-auto">
-          {sinUbicar === 0
-            ? 'Todas las materias están aprobadas o en el plan.'
-            : `Quedan ${sinUbicar} sin ubicar en el plan.`}
-        </p>
+        {sinUbicar.length === 0 ? (
+          <p className="text-sm text-suave sm:ml-auto">Todas las materias están aprobadas o en el plan.</p>
+        ) : (
+          <button
+            type="button"
+            className="min-h-9 text-left text-sm underline underline-offset-3 sm:ml-auto"
+            aria-expanded={panel === 'faltan'}
+            aria-controls="info-plan"
+            onClick={() => alternar('faltan')}
+          >
+            {sinUbicar.length === 1 ? 'Queda 1 materia' : `Quedan ${sinUbicar.length} materias`} sin ubicar: ver por qué
+          </button>
+        )}
+      </div>
+
+      <div id="info-plan">
+        {panel === 'criterio' && <CriterioSugerencia cerrar={() => setPanel(null)} />}
+        {panel === 'faltan' && faltantes.length > 0 && (
+          <SinUbicar faltantes={faltantes} cerrar={() => setPanel(null)} />
+        )}
       </div>
 
       {cursando > 0 && (
