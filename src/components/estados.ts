@@ -1,5 +1,6 @@
-import { BookOpen, Check, CheckCheck, Circle, type LucideIcon } from 'lucide-react';
-import type { EstadoMateria } from '../types';
+import { BookOpen, Check, CheckCheck, Circle, Hourglass, type LucideIcon } from 'lucide-react';
+import type { EstadoMateria, Estados } from '../types';
+import { enEspera } from '../utils/correlativas';
 
 interface Aspecto {
   nombre: string;
@@ -36,3 +37,18 @@ export const ASPECTO: Record<EstadoMateria, Aspecto> = {
     tarjeta: 'border-final/60 bg-[#173a3a]',
   },
 };
+
+export const ASPECTO_ESPERA: Aspecto = {
+  nombre: 'Promoción en espera',
+  Icono: Hourglass,
+  solido: 'bg-espera text-fondo',
+  tarjeta: 'border-espera/60 bg-[#2b3a2c]',
+};
+
+/** Aspecto real de una materia: un final sin los finales anteriores es una promoción en espera. */
+export const aspectoDe = (id: string, estados: Estados): Aspecto =>
+  enEspera(id, estados) ? ASPECTO_ESPERA : ASPECTO[estados[id] ?? 'pendiente'];
+
+/** Cómo quedaría la materia al pasarla a ese estado. */
+export const aspectoAlPasar = (id: string, estado: EstadoMateria, estados: Estados): Aspecto =>
+  aspectoDe(id, { ...estados, [id]: estado });

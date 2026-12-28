@@ -1,4 +1,4 @@
-import { Plus, Sparkles, TriangleAlert, X } from 'lucide-react';
+import { Plus, RotateCcw, Sparkles, TriangleAlert, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { MATERIAS_POR_ID } from '../data/plan2023';
 import type { Cambiar } from '../hooks/useProgreso';
@@ -107,7 +107,7 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
             ))}
           </select>
         </fieldset>
-        <div className="flex items-end gap-1.5">
+        <div className="flex flex-wrap items-end gap-1.5">
           <label className="shrink-0 text-sm text-suave">
             <span className="mb-1 block">Máximo por cuatrimestre</span>
             <select className="campo w-full" value={maximo} onChange={(e) => setMaximo(Number(e.target.value))}>
@@ -124,6 +124,16 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
               Sugerir plan <span className="max-sm:sr-only">automático</span>
             </span>
           </button>
+          <button
+            type="button"
+            className="boton"
+            disabled={planificadas.size === 0}
+            onClick={() =>
+              reemplazar({ ...datos, planCursadas: {} }, 'Plan de cursadas vacío. Tus materias aprobadas no cambiaron.')
+            }
+          >
+            <RotateCcw size={16} className="shrink-0" aria-hidden /> Resetear plan
+          </button>
         </div>
         <p className="text-sm text-suave sm:ml-auto">
           {sinUbicar === 0
@@ -139,7 +149,7 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
         </p>
       )}
 
-      <div className="mt-5 flex gap-3 pb-4 max-md:flex-col md:-mx-5 md:snap-x md:overflow-x-auto md:px-5">
+      <div className="mt-5 flex gap-3 pb-4 max-md:flex-col md:-mx-5 md:snap-x md:scroll-px-5 md:overflow-x-auto md:px-5">
         {datos.periodos.map((periodo, i) => {
           const clave = clavePeriodo(periodo);
           const r = sim.porPeriodo[clave]!;

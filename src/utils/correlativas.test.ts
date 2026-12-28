@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { MATERIAS_POR_ID, PLAN_2023 } from '../data/plan2023';
 import type { Estados, Periodo, TurnoFinal } from '../types';
 import {
+  contarAvance,
+  enEspera,
+  finalesQueFaltan,
   getDestrabadas,
   getImpacto,
   getRequisitos,
@@ -78,10 +81,21 @@ describe('reglas', () => {
     expect(habilitadaParaCursar('6111', con('cursando', '6111'))).toBe(false);
   });
 
-  it('el final pide la cursada propia y la de las correlativas, no sus finales', () => {
+  it('el final pide la cursada propia y el final de las correlativas', () => {
     expect(puedeRendirFinal('6122', con('cursada_aprobada', '6111'))).toBe(false);
     expect(puedeRendirFinal('6122', con('cursada_aprobada', '6122'))).toBe(false);
-    expect(puedeRendirFinal('6122', con('cursada_aprobada', '6111', '6122'))).toBe(true);
+    expect(puedeRendirFinal('6122', con('cursada_aprobada', '6111', '6122'))).toBe(false);
+    expect(puedeRendirFinal('6122', { 6111: 'final_aprobado', 6122: 'cursada_aprobada' })).toBe(true);
+  });
+
+  it('un final sin los finales anteriores es promoción en espera, en cadena, y no suma como final', () => {
+    const e: Estados = { 6111: 'cursada_aprobada', 6122: 'final_aprobado', 6213: 'final_aprobado' };
+    expect(enEspera('6122', e)).toBe(true);
+    expect(enEspera('6213', e)).toBe(true);
+    expect(finalesQueFaltan('6213', e)).toEqual(['6122']);
+    expect(contarAvance(e)).toMatchObject({ cursadas: 3, finales: 0, enEspera: 2 });
+    expect(puedeCursar('6222', e)).toBe(true); // la cursada sí vale
+    expect(contarAvance({ ...e, 6111: 'final_aprobado' })).toMatchObject({ finales: 3, enEspera: 0 });
   });
 
   it('PPS y PI: 30 cursadas y 26 finales', () => {
@@ -125,6 +139,15 @@ describe('simularPlan', () => {
     expect(r.porTurno['a']?.finalesInvalidos).toHaveLength(1);
     expect(r.porTurno['b']?.finalesInvalidos).toEqual([]);
     expect(r.estadoFinalSimulado['6111']).toBe('final_aprobado');
+  });
+
+  it('encadena finales dentro de un turno y acredita promociones en espera', () => {
+    const estados: Estados = { 6111: 'cursada_aprobada', 6122: 'cursada_aprobada', 6213: 'final_aprobado' };
+    const r = simularPlan(estados, {}, [turno('t', P(2027, 1), ['6122', '6111'])], periodos);
+    expect(r.porTurno['t']?.finalesInvalidos).toEqual([]);
+    expect(contarAvance(r.estadoFinalSimulado)).toMatchObject({ finales: 3, enEspera: 0 });
+    const solo = simularPlan(estados, {}, [turno('t', P(2027, 1), ['6122', '6213'])], periodos);
+    expect(solo.porTurno['t']?.finalesInvalidos.map((x) => x.id)).toEqual(['6122', '6213']);
   });
 
   it('procesa turnos anteriores y posteriores a la línea de tiempo', () => {

@@ -6,12 +6,14 @@ import type { DatosGuardados, Estados, Periodo, TurnoFinal } from '../types';
 import {
   avancePps,
   compararPorImpacto,
+  enEspera,
+  finalesQueFaltan,
   getImpacto,
   motivosCursadaEnPeriodo,
   motivosFinalEnTurno,
   nombreMateria,
   simularPlan,
-  tieneFinal,
+  habilitadaParaFinal,
 } from '../utils/correlativas';
 import { clavePeriodo, nombrePeriodo, nombreTurnoSugerido, ordenarTurnos, siguientePeriodo } from '../utils/periodos';
 import type { Pregunta } from './Dialogo';
@@ -82,17 +84,19 @@ export function PlanificadorFinales({ datos, cambiar, avisar, preguntar }: Props
   const lista = PLAN_2023.map((m) => m.id)
     .filter(
       (id) =>
-        !tieneFinal(estados[id]) &&
+        estados[id] !== 'final_aprobado' &&
         (!esFutura(id) || (futuras && (estados[id] === 'cursando' || planificadas.has(id)))),
     )
     .sort(compararPorImpacto);
+
+  const promociones = PLAN_2023.map((m) => m.id).filter((id) => enEspera(id, estados));
 
   /** Motivos con el plan vigente, sin contar una asignación previa del mismo final. */
   const motivosEn = (id: string, turnoId: string) => {
     const base = asignados.has(id)
       ? simularPlan(estados, planCursadas, sinFinal(turnosFinales, id), periodos)
       : sim;
-    return motivosFinalEnTurno(id, base.porTurno[turnoId]?.estadosAntes ?? estados);
+    return motivosFinalEnTurno(id, base.porTurno[turnoId]?.estadosDespues ?? estados);
   };
 
   const asignar = (id: string, turno: TurnoFinal) => {
@@ -167,9 +171,26 @@ export function PlanificadorFinales({ datos, cambiar, avisar, preguntar }: Props
             </label>
           </div>
           <p className="mt-1 text-sm text-suave">
-            Ordenados por impacto: cuántas materias dependen de esta. Para cursar o rendir esas materias alcanza con su
-            cursada aprobada; el final en sí suma para PPS y PI.
+            Ordenados por impacto: cuántas materias dependen de esta. Para rendir un final necesitás los finales de sus
+            correlativas.
           </p>
+          {promociones.length > 0 && (
+            <div className="mt-3 rounded-md border border-espera/60 bg-[#2b3a2c] px-3 py-2.5">
+              <h3 className="font-cond text-[1.0625rem] font-semibold text-espera">
+                Promociones en espera ({promociones.length})
+              </h3>
+              <ul className="mt-1 space-y-1.5 text-sm">
+                {promociones.map((id) => (
+                  <li key={id}>
+                    <span className="font-semibold">{nombreMateria(id)}</span>
+                    <span className="block text-suave">
+                      Espera el final de {finalesQueFaltan(id, estados).map(nombreMateria).join(', ')}.
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {lista.length === 0 && (
             <p className="mt-4 rounded-md border border-dashed border-linea p-4 text-suave">
               No hay finales pendientes. Marcá cursadas aprobadas en el mapa, o incluí las futuras para planificar las que
@@ -218,7 +239,7 @@ export function PlanificadorFinales({ datos, cambiar, avisar, preguntar }: Props
                       return (
                         <option key={t.id} value={t.id} disabled={bloqueado}>
                           {t.nombre}
-                          {bloqueado ? ' (sin la cursada en ese momento)' : ''}
+                          {bloqueado ? ' (falta un requisito)' : ''}
                         </option>
                       );
                     })}
@@ -247,6 +268,12 @@ export function PlanificadorFinales({ datos, cambiar, avisar, preguntar }: Props
               const yaHabilitadas = new Set(cursablesEn(t.antesDe, r.estadosAntes));
               const cursables = cursablesEn(t.antesDe, r.estadosDespues);
               const nuevas = cursables.filter((id) => !yaHabilitadas.has(id));
+              const rendibles = PLAN_2023.map((m) => m.id).filter(
+                (id) => habilitadaParaFinal(id, r.estadosDespues) && !habilitadaParaFinal(id, r.estadosAntes),
+              );
+              const acreditadas = PLAN_2023.map((m) => m.id).filter(
+                (id) => enEspera(id, r.estadosAntes) && !enEspera(id, r.estadosDespues),
+              );
               const opciones = new Map(
                 [t.antesDe, ...periodos, siguientePeriodo(periodos.at(-1)!)].map((p) => [clavePeriodo(p), p]),
               );
@@ -361,11 +388,21 @@ export function PlanificadorFinales({ datos, cambiar, avisar, preguntar }: Props
                       </strong>{' '}
                       <span className="text-suave">(mínimo 70%)</span>
                     </p>
-                    <p className={nuevas.length ? 'font-medium text-destraba' : 'text-suave'}>
-                      {nuevas.length
-                        ? `Estos finales destraban: ${nuevas.map(nombreMateria).join(', ')}.`
-                        : 'Estos finales no destraban cursadas nuevas.'}
+                    {acreditadas.length > 0 && (
+                      <p className="font-medium text-espera">
+                        Se acreditan las promociones: {acreditadas.map(nombreMateria).join(', ')}.
+                      </p>
+                    )}
+                    <p className={rendibles.length ? 'font-medium text-destraba' : 'text-suave'}>
+                      {rendibles.length
+                        ? `Después podés rendir: ${rendibles.map(nombreMateria).join(', ')}.`
+                        : 'No habilita otros finales de materias ya cursadas.'}
                     </p>
+                    {nuevas.length > 0 && (
+                      <p className="font-medium text-destraba">
+                        Destraba la cursada de: {nuevas.map(nombreMateria).join(', ')}.
+                      </p>
+                    )}
                     <details>
                       <summary className="text-suave">
                         Podés cursar en {nombrePeriodo(t.antesDe)}: {cursables.length}

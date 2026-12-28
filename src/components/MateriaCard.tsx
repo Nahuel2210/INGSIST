@@ -2,13 +2,15 @@ import { TriangleAlert } from 'lucide-react';
 import type { EstadoMateria, Estados, Materia } from '../types';
 import {
   avancePps,
+  enEspera,
+  finalesQueFaltan,
   habilitadaParaCursar,
   habilitadaParaFinal,
   motivosBloqueo,
   tieneCursada,
 } from '../utils/correlativas';
 import { ESTADOS } from '../utils/backup';
-import { ASPECTO } from './estados';
+import { aspectoAlPasar, aspectoDe } from './estados';
 
 export type Relacion = 'activa' | 'req-directo' | 'req-indirecto' | 'des-directa' | 'des-indirecta' | 'ajena' | null;
 
@@ -43,8 +45,9 @@ interface Props {
 
 export function MateriaCard({ materia: m, estados, relacion, seleccionada, alSeleccionar, alApuntar, alCambiarEstado }: Props) {
   const estado = estados[m.id] ?? 'pendiente';
-  const { nombre, Icono, solido, tarjeta } = ASPECTO[estado];
+  const { nombre, Icono, solido, tarjeta } = aspectoDe(m.id, estados);
   const siguiente = siguienteEstado(estado);
+  const proximo = aspectoAlPasar(m.id, siguiente, estados).nombre;
   const rotulo = relacion && ROTULO[relacion];
   const pps = m.tipo === 'pps_pi' ? avancePps(estados) : null;
   const incoherente = tieneCursada(estado) && m.tipo !== 'pps_pi' && motivosBloqueo(m.id, estados).length > 0;
@@ -52,6 +55,9 @@ export function MateriaCard({ materia: m, estados, relacion, seleccionada, alSel
   let indicador: [string, string] | null = null;
   if (habilitadaParaCursar(m.id, estados)) indicador = ['Podés cursarla', 'text-cursando'];
   else if (habilitadaParaFinal(m.id, estados)) indicador = ['Podés rendir el final', 'text-cursada'];
+
+  else if (enEspera(m.id, estados))
+    indicador = [`Espera el final de ${finalesQueFaltan(m.id, estados).join(', ')}`, 'text-espera'];
 
   return (
     <article
@@ -98,9 +104,9 @@ export function MateriaCard({ materia: m, estados, relacion, seleccionada, alSel
       <button
         type="button"
         onClick={() => alCambiarEstado(siguiente)}
-        title={`Pasar a ${ASPECTO[siguiente].nombre}`}
-        aria-label={`${m.nombre}: ${nombre}. Pasar a ${ASPECTO[siguiente].nombre}`}
-        className={`flex min-h-8 items-center gap-1.5 px-2.5 text-left text-sm font-semibold -outline-offset-2 hover:brightness-115 max-sm:min-h-11 ${solido}`}
+        title={`Pasar a ${proximo}`}
+        aria-label={`${m.nombre}: ${nombre}. Pasar a ${proximo}`}
+        className={`flex min-h-8 items-center gap-1.5 px-2.5 text-left font-cond text-[0.9375rem] font-semibold -outline-offset-2 hover:brightness-115 max-sm:min-h-11 ${solido}`}
       >
         <Icono size={15} aria-hidden /> {nombre}
       </button>

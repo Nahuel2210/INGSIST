@@ -11,9 +11,11 @@ App completa: las tres vistas, el motor de reglas y el respaldo funcionan.
 - [x] `SPEC.md`, `STATUS.md` y `README.md`
 - [x] Dataset oficial (38 unidades, 16 AUDeS, 3360 hs)
 - [x] Motor de reglas y simulación, con tests
-- [x] Mapa con estados, resaltado, conexiones y cinco filtros
+- [x] Mapa con estados, resaltado, conexiones y filtros
 - [x] Planificador de cursadas, con sugerencia automática
 - [x] Planificador de finales, con turnos y simulación
+- [x] Promoción en espera y correlatividad final con final
+- [x] Botón Resetear plan
 - [x] Guardado local, exportar, importar y reiniciar
 - [x] Escritorio y celular
 - [x] Deploy en Vercel: https://ingsist.vercel.app (cada push a `main` publica)
@@ -21,7 +23,9 @@ App completa: las tres vistas, el motor de reglas y el respaldo funcionan.
 
 ## Decisiones
 
-- **Un final no destraba cursadas ni otros finales**, salvo PPS y PI: el régimen solo exige cursadas aprobadas. Los dos números de impacto se muestran como pide la especificación, con una aclaración en pantalla. La lista mide cuántas materias dependen de cada una.
+- **Finales con finales, cursadas con cursadas.** Un final marcado sin los finales anteriores queda como "Promoción en espera": vale como cursada y no suma como final hasta que se acredita.
+- **Resetear plan** vacía solo el plan de cursadas y se puede deshacer.
+- **Un turno admite finales encadenados**, porque suele tener varias fechas.
 - **El mapa no bloquea cambios de estado.** Si marcás una cursada sin sus correlativas, avisa "Falta una correlativa".
 - **"Cursando" no cuenta como requisito.** Para simular que la aprobás, agregala a un cuatrimestre del plan. La sugerencia automática no la incluye.
 - **PPS y PI** se calcula sobre 37 materias, sin horas electivas: el reglamento no aclara si cuentan.

@@ -5,6 +5,8 @@ import type { Cambiar } from '../hooks/useProgreso';
 import type { DatosGuardados, EstadoMateria, Estados, Materia } from '../types';
 import { ESTADOS } from '../utils/backup';
 import {
+  enEspera,
+  finalesQueFaltan,
   getDestrabadas,
   getRequisitos,
   habilitadaParaCursar,
@@ -12,7 +14,7 @@ import {
   motivosBloqueo,
   nombreMateria,
 } from '../utils/correlativas';
-import { ASPECTO } from './estados';
+import { aspectoAlPasar } from './estados';
 import { MateriaCard, type Relacion } from './MateriaCard';
 
 const FILTROS: { id: string; nombre: string; pasa: (m: Materia, e: Estados) => boolean }[] = [
@@ -20,6 +22,7 @@ const FILTROS: { id: string; nombre: string; pasa: (m: Materia, e: Estados) => b
   { id: 'cursar', nombre: 'Habilitadas para cursar', pasa: (m, e) => habilitadaParaCursar(m.id, e) },
   { id: 'final', nombre: 'Habilitadas para final', pasa: (m, e) => habilitadaParaFinal(m.id, e) },
   { id: 'pendientes', nombre: 'Finales pendientes', pasa: (m, e) => e[m.id] === 'cursada_aprobada' },
+  { id: 'espera', nombre: 'Promoción en espera', pasa: (m, e) => enEspera(m.id, e) },
   { id: 'audes', nombre: 'Solo AUDeS', pasa: (m) => m.esAudes },
 ];
 
@@ -97,7 +100,7 @@ function Conexiones({ activa, contenedor, version }: {
 
 function Leyenda() {
   const items = [
-    ['bg-requisito', 'Requisito de cursada aprobada'],
+    ['bg-requisito', 'Requisito directo'],
     ['bg-requisito/45', 'Requisito indirecto'],
     ['bg-destraba', 'La destraba directamente'],
     ['bg-destraba/45', 'La destraba indirectamente'],
@@ -142,7 +145,7 @@ function Detalle({ id, estados, alCambiarEstado }: {
           >
             {ESTADOS.map((e) => (
               <option key={e} value={e}>
-                {ASPECTO[e].nombre}
+                {aspectoAlPasar(id, e, estados).nombre}
               </option>
             ))}
           </select>
@@ -154,10 +157,15 @@ function Detalle({ id, estados, alCambiarEstado }: {
           {esPps
             ? '30 cursadas aprobadas (80%) y 26 finales aprobados (70%) de las otras 37 materias.'
             : req.directos.length
-              ? `la cursada de: ${enumerar(req.directos)}.`
+              ? `la cursada de: ${enumerar(req.directos)}. Para el final, el final de ${req.directos.length === 1 ? 'la misma' : 'las mismas'}.`
               : 'nada: no tiene correlativas.'}
         </p>
         {indirectos.length > 0 && <p className="mt-1 text-suave">Antes, indirectamente: {enumerar(indirectos)}.</p>}
+        {enEspera(id, estados) && (
+          <p className="mt-1 font-medium text-espera">
+            Promoción en espera. Se acredita cuando apruebes el final de: {enumerar(finalesQueFaltan(id, estados))}.
+          </p>
+        )}
         {motivos.length > 0 && <p className="mt-1 font-medium text-error">{motivos.join('. ')}.</p>}
       </div>
       <div className="text-[0.9375rem]">
@@ -292,7 +300,7 @@ export function MapaCorrelatividades({ datos, cambiar }: { datos: DatosGuardados
       <aside
         aria-label="Detalle de la materia"
         className={`sticky bottom-0 z-20 -mx-3 mt-6 border-t border-linea bg-panel px-3 py-3 sm:-mx-5 sm:px-5 ${
-          activa ? 'max-lg:max-h-[45vh] max-lg:overflow-y-auto lg:h-40 lg:overflow-y-auto' : ''
+          activa ? 'max-lg:max-h-[45vh] max-lg:overflow-y-auto lg:h-44 lg:overflow-y-auto' : ''
         }`}
       >
         {activa ? (

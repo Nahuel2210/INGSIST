@@ -5,7 +5,6 @@ import { clavePeriodo, compararPeriodos, ordenarTurnos } from './periodos';
 export const tieneCursada = (e: EstadoMateria | undefined): boolean =>
   e === 'cursada_aprobada' || e === 'final_aprobado';
 
-export const tieneFinal = (e: EstadoMateria | undefined): boolean => e === 'final_aprobado';
 
 export const nombreMateria = (id: string): string => MATERIAS_POR_ID[id]?.nombre ?? id;
 
@@ -15,13 +14,29 @@ function materiaOError(id: string): Materia {
   return materia;
 }
 
+/** Correlativas directas que todavía no tienen el final acreditado. */
+export const finalesQueFaltan = (id: string, estados: Estados): string[] =>
+  materiaOError(id).correlativas.filter((c) => !tieneFinal(c, estados));
+
+/**
+ * Final acreditado: está marcado y sus correlativas también lo tienen acreditado.
+ * Si falta alguno, la materia queda como promoción en espera y no cuenta como final.
+ */
+export function tieneFinal(id: string, estados: Estados): boolean {
+  return estados[id] === 'final_aprobado' && finalesQueFaltan(id, estados).length === 0;
+}
+
+export const enEspera = (id: string, estados: Estados): boolean =>
+  estados[id] === 'final_aprobado' && !tieneFinal(id, estados);
+
 // ---------- Avance ----------
 
 export function contarAvance(estados: Estados, materias: Materia[] = PLAN_2023) {
   return {
     total: materias.length,
     cursadas: materias.filter((m) => tieneCursada(estados[m.id])).length,
-    finales: materias.filter((m) => tieneFinal(estados[m.id])).length,
+    finales: materias.filter((m) => tieneFinal(m.id, estados)).length,
+    enEspera: materias.filter((m) => enEspera(m.id, estados)).length,
   };
 }
 
@@ -65,8 +80,13 @@ export function motivosBloqueo(materiaId: string, estados: Estados): string[] {
 export function motivosBloqueoFinal(materiaId: string, estados: Estados): string[] {
   const materia = materiaOError(materiaId);
   const propia = tieneCursada(estados[materiaId]) ? [] : ['Falta aprobar la cursada de esta materia'];
-  // Para el final de PPS y PI alcanza con su propia cursada aprobada.
-  return materia.tipo === 'pps_pi' ? propia : [...propia, ...motivosBloqueo(materiaId, estados)];
+  // PPS y PI no tiene correlativas por código: para su final alcanza con su propia cursada aprobada.
+  return [
+    ...propia,
+    ...materia.correlativas
+      .filter((id) => !tieneFinal(id, estados))
+      .map((id) => `Falta el final de ${nombreMateria(id)}`),
+  ];
 }
 
 /** Cumple los requisitos para cursar, sin mirar si ya la cursó. */
@@ -81,9 +101,9 @@ export const puedeRendirFinal = (materiaId: string, estados: Estados): boolean =
 export const habilitadaParaCursar = (id: string, estados: Estados): boolean =>
   (estados[id] ?? 'pendiente') === 'pendiente' && puedeCursar(id, estados);
 
-/** Con cursada aprobada, sin final y con requisitos cumplidos. */
+/** Con cursada aprobada, sin final ni promoción, y con requisitos cumplidos. */
 export const habilitadaParaFinal = (id: string, estados: Estados): boolean =>
-  !tieneFinal(estados[id]) && puedeRendirFinal(id, estados);
+  estados[id] === 'cursada_aprobada' && puedeRendirFinal(id, estados);
 
 // ---------- Grafo ----------
 
@@ -176,7 +196,9 @@ export function motivosCursadaEnPeriodo(id: string, periodo: Periodo, estadosAnt
 }
 
 export function motivosFinalEnTurno(id: string, estadosAntes: Estados): string[] {
-  return tieneFinal(estadosAntes[id]) ? ['Ya tiene el final aprobado'] : motivosBloqueoFinal(id, estadosAntes);
+  if (tieneFinal(id, estadosAntes)) return ['Ya tiene el final aprobado'];
+  if (enEspera(id, estadosAntes)) return ['Ya está promocionada: se acredita sola al aprobar los finales que faltan'];
+  return motivosBloqueoFinal(id, estadosAntes);
 }
 
 /**
@@ -197,12 +219,15 @@ export function simularPlan(
   const rendir = (turno: TurnoFinal) => {
     const antes = estados;
     const despues = { ...antes };
-    const finalesInvalidos: Invalida[] = [];
-    for (const id of turno.materias) {
-      const motivos = motivosFinalEnTurno(id, antes);
-      if (motivos.length) finalesInvalidos.push({ id, motivos });
-      else despues[id] = 'final_aprobado';
+    // Un turno tiene varias fechas: un final puede habilitar a otro del mismo turno, en cualquier orden.
+    let quedan = turno.materias;
+    for (let avanzo = true; avanzo; ) {
+      const rendibles = quedan.filter((id) => motivosFinalEnTurno(id, despues).length === 0);
+      for (const id of rendibles) despues[id] = 'final_aprobado';
+      quedan = quedan.filter((id) => !rendibles.includes(id));
+      avanzo = rendibles.length > 0;
     }
+    const finalesInvalidos = quedan.map((id) => ({ id, motivos: motivosFinalEnTurno(id, despues) }));
     porTurno[turno.id] = { finalesInvalidos, estadosAntes: antes, estadosDespues: despues };
     estados = despues;
   };
