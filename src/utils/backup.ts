@@ -28,6 +28,8 @@ export function datosIniciales(): DatosGuardados {
   };
 }
 
+export const maximosDe = (d: DatosGuardados) => ({ cursadas: d.maxCursadas ?? 5, finales: d.maxFinales ?? 3 });
+
 export type ResultadoValidacion = { ok: true; datos: DatosGuardados } | { ok: false; error: string };
 
 class Invalido extends Error {}
@@ -48,6 +50,12 @@ function leerPeriodo(v: unknown, donde: string): Periodo {
   );
   exigir(cuatrimestre === 1 || cuatrimestre === 2, `${donde} tiene un cuatrimestre inválido.`);
   return { anio, cuatrimestre };
+}
+
+function leerMaximo(v: unknown, tope: number): number | undefined {
+  if (v === undefined) return undefined;
+  exigir(typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= tope, 'Un máximo de sugerencia es inválido.');
+  return v;
 }
 
 /** Lee ids del plan. `usadas` evita que una materia figure dos veces. */
@@ -118,6 +126,8 @@ function leerDatos(v: unknown): DatosGuardados {
     periodos,
     planCursadas,
     turnosFinales,
+    maxCursadas: leerMaximo(v.maxCursadas, 8),
+    maxFinales: leerMaximo(v.maxFinales, 6),
     electivasAudesOk: v.electivasAudesOk === true,
     electivasIngenieriaOk: v.electivasIngenieriaOk === true,
     libreEleccionOk: v.libreEleccionOk === true,

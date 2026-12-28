@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { MATERIAS_POR_ID } from '../data/plan2023';
 import type { Cambiar } from '../hooks/useProgreso';
 import type { DatosGuardados, Periodo } from '../types';
+import { maximosDe } from '../utils/backup';
 import { compararPorImpacto, motivosBloqueo, nombreMateria, simularPlan, sugerirPlan, tieneCursada } from '../utils/correlativas';
 import { MAXIMO_PERIODOS, cambiarInicio, clavePeriodo, nombrePeriodo, siguientePeriodo } from '../utils/periodos';
 import { CriterioSugerencia, SinUbicar } from './InfoPlan';
@@ -26,7 +27,7 @@ const simular = (d: DatosGuardados, plan = d.planCursadas) =>
   simularPlan(d.estados, plan, d.turnosFinales, d.periodos);
 
 export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, preguntar }: Props) {
-  const [maximo, setMaximo] = useState(5);
+  const maximo = maximosDe(datos).cursadas;
   const [panel, setPanel] = useState<'criterio' | 'faltan' | null>(null);
   const alternar = (p: 'criterio' | 'faltan') => setPanel((actual) => (actual === p ? null : p));
   const [sobre, setSobre] = useState<string | null>(null);
@@ -123,7 +124,10 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
         <div className="flex flex-wrap items-end gap-1.5">
           <label className="shrink-0 text-sm text-suave">
             <span className="mb-1 block">Máximo por cuatrimestre</span>
-            <select className="campo w-full" value={maximo} onChange={(e) => setMaximo(Number(e.target.value))}>
+            <select className="campo w-full" value={maximo} onChange={(e) => {
+                const maxCursadas = Number(e.target.value);
+                cambiar((d) => ({ ...d, maxCursadas }));
+              }}>
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                 <option key={n} value={n}>
                   {n} {n === 1 ? 'materia' : 'materias'}
@@ -180,7 +184,7 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
       </div>
 
       <div className="mt-4">
-        <Estimacion sim={sim} estados={datos.estados} />
+        <Estimacion datos={datos} sim={sim} reemplazar={reemplazar} />
       </div>
 
       {cursando > 0 && (

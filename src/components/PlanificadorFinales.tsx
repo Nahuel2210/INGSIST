@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { PLAN_2023, REGLA_PPS_PI } from '../data/plan2023';
 import type { Cambiar } from '../hooks/useProgreso';
 import type { DatosGuardados, Estados, Periodo, TurnoFinal } from '../types';
+import { maximosDe } from '../utils/backup';
 import {
   avancePps,
   compararPorImpacto,
@@ -76,7 +77,7 @@ function MetaPps({ nombre, color, hoy, plan, minimo, exigido }: {
 }
 
 export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, preguntar }: Props) {
-  const [maximo, setMaximo] = useState(3);
+  const maximo = maximosDe(datos).finales;
   const [futuras, setFuturas] = useState(false);
   const [sobre, setSobre] = useState<string | null>(null);
   const { estados, planCursadas, turnosFinales, periodos } = datos;
@@ -98,6 +99,13 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
         (!esFutura(id) || (futuras && (estados[id] === 'cursando' || planificadas.has(id)))),
     )
     .sort(compararPorImpacto);
+
+  /** Cuándo se cursa una materia que todavía no está aprobada, o null si ya lo está. */
+  const cuandoSeCursa = (id: string): string | null => {
+    if (tieneCursada(estados[id])) return null;
+    const periodo = periodos.find((p) => planCursadas[clavePeriodo(p)]?.includes(id));
+    return periodo ? `Futura, la cursás en ${nombrePeriodo(periodo)}` : 'Futura, sin cursada en el plan';
+  };
 
   const promociones = PLAN_2023.map((m) => m.id).filter((id) => enEspera(id, estados));
 
@@ -215,7 +223,7 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
       </section>
 
       <div className="mt-4">
-        <Estimacion sim={sim} estados={estados} />
+        <Estimacion datos={datos} sim={sim} reemplazar={reemplazar} />
       </div>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[24rem_1fr]">
@@ -320,7 +328,10 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
           <div className="mt-2 flex flex-wrap items-end gap-1.5">
             <label className="text-sm text-suave">
               <span className="mb-1 block">Máximo por turno</span>
-              <select className="campo w-full" value={maximo} onChange={(e) => setMaximo(Number(e.target.value))}>
+              <select className="campo w-full" value={maximo} onChange={(e) => {
+                  const maxFinales = Number(e.target.value);
+                  cambiar((d) => ({ ...d, maxFinales }));
+                }}>
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <option key={n} value={n}>
                     {n} {n === 1 ? 'final' : 'finales'}
@@ -438,17 +449,23 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
                     )}
                     {t.materias.map((id) => {
                       const motivos = invalidos.get(id);
+                      const futura = cuandoSeCursa(id);
                       return (
                         <li
                           key={id}
                           draggable
                           onDragStart={(e) => e.dataTransfer.setData(TIPO_ARRASTRE, id)}
                           className={`flex cursor-grab items-start rounded-md border py-1.5 pl-2.5 ${
-                            motivos ? 'border-error bg-[#472b38]' : 'border-linea bg-alto'
+                            motivos
+                              ? 'border-error bg-[#472b38]'
+                              : futura
+                                ? 'border-dashed border-cursando/70 bg-fondo'
+                                : 'border-linea bg-alto'
                           }`}
                         >
                           <div className="min-w-0 grow self-center">
                             <p className="font-cond text-[1.0625rem] leading-tight font-semibold text-balance">{nombreMateria(id)}</p>
+                            {futura && <p className="text-[0.8125rem] text-cursando">{futura}</p>}
                             {motivos && (
                               <p className="mt-1 flex gap-1.5 text-sm font-medium text-error">
                                 <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden /> {motivos.join('. ')}

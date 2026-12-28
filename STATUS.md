@@ -31,6 +31,8 @@ App completa y lista para compartir.
 
 - **Finales con finales, cursadas con cursadas.** Un final marcado sin los finales anteriores queda como "Promoción en espera": vale como cursada y no suma como final hasta que se acredita.
 - **Resetear plan** vacía solo el plan de cursadas y se puede deshacer.
+- **Completar plan** (y la fecha estimada) incluye las materias en "Cursando" como cursadas a ubicar.
+- Los máximos por cuatrimestre y por turno se guardan con el progreso.
 - **Un turno admite finales encadenados**, porque suele tener varias fechas.
 - **El mapa no bloquea cambios de estado.** Si marcás una cursada sin sus correlativas, avisa "Falta una correlativa".
 - **"Cursando" no cuenta como requisito.** Para simular que la aprobás, agregala a un cuatrimestre del plan. La sugerencia automática no la incluye.

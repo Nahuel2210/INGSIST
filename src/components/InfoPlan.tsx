@@ -66,12 +66,8 @@ export function SinUbicar({ faltantes, cerrar }: { faltantes: Invalida[]; cerrar
               </span>
               {materia?.tipo === 'pps_pi' && motivos.length > 0 && (
                 <span className="block">
-                  Agregar cuatrimestres no alcanza si faltan finales.{' '}
-                  Andá al{' '}
-                  <a href="#finales" className="font-medium underline underline-offset-3">
-                    Planificador de Finales
-                  </a>{' '}
-                  y tocá “Sugerir finales”: ahí mismo vas a poder ubicarla.
+                  Agregar cuatrimestres no alcanza si faltan finales. Tocá “Completar plan” y la ubicamos junto con los
+                  finales que pide.
                 </span>
               )}
             </li>

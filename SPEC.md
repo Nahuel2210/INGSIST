@@ -25,8 +25,9 @@ El encabezado, siempre visible, muestra cursadas y finales sobre 38 (Ingeniería
 - **Marcar varias:** cambia el estado de un año o cuatrimestre completo. Con un filtro activo, solo afecta lo visible. Nunca baja un estado, salvo al elegir "volver a pendiente".
 - **Pie** con aviso de que no es oficial, fuentes y versión.
 - **Sugerir finales:** reparte por turno según impacto, con máximo configurable (3). Crea los turnos que falten y no toca lo asignado. **Resetear finales** vacía los turnos.
+- **Finales futuros:** en los turnos, los finales de materias aún no cursadas llevan borde punteado y dicen cuándo se cursan.
 - **PPS y PI:** cuando el plan cumple el requisito, se ofrece agregarla al primer cuatrimestre posible.
-- **Cuándo terminás con este plan:** última cursada y último final, para Ingeniería y AUDeS. No incluye horas electivas.
+- **Cuándo terminás con este plan:** última cursada y último final, para Ingeniería y AUDeS. Si falta ubicar algo, muestra una fecha **estimada** y dice qué falta: completa el plan con los máximos elegidos, sin guardarlo. **Completar plan** aplica ese mismo resultado. No incluye horas electivas.
 
 ## Motor de reglas (`src/utils/correlativas.ts`)
 

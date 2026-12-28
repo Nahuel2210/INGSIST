@@ -1,6 +1,14 @@
 import { MATERIAS_POR_ID, PLAN_2023, REGLA_PPS_PI } from '../data/plan2023';
 import type { Estados, EstadoMateria, Materia, Periodo, TurnoFinal } from '../types';
-import { clavePeriodo, compararPeriodos, completarTurnos, nombrePeriodo, ordenarTurnos, siguientePeriodo } from './periodos';
+import {
+  MAXIMO_PERIODOS,
+  clavePeriodo,
+  compararPeriodos,
+  completarTurnos,
+  nombrePeriodo,
+  ordenarTurnos,
+  siguientePeriodo,
+} from './periodos';
 
 export const tieneCursada = (e: EstadoMateria | undefined): boolean =>
   e === 'cursada_aprobada' || e === 'final_aprobado';
@@ -278,6 +286,7 @@ export function sugerirPlan(
   planFinales: TurnoFinal[],
   periodos: Periodo[],
   maximo: number,
+  incluirCursando = false,
 ): Record<string, string[]> {
   let plan = { ...planCursadas };
   for (const periodo of [...periodos].sort(compararPeriodos)) {
@@ -288,7 +297,7 @@ export function sugerirPlan(
     const ubicadas = new Set(Object.values(plan).flat());
     const { porPeriodo } = simularPlan(estados, plan, planFinales, periodos);
     const nuevas = (porPeriodo[clave]?.habilitadasParaCursar ?? [])
-      .filter((id) => !ubicadas.has(id) && estados[id] !== 'cursando')
+      .filter((id) => !ubicadas.has(id) && (incluirCursando || estados[id] !== 'cursando'))
       .sort(compararPorImpacto)
       .slice(0, lugares);
     if (nuevas.length) plan = { ...plan, [clave]: [...actuales, ...nuevas] };
@@ -360,17 +369,91 @@ export function primerPeriodoPps(
   );
 }
 
-/** Cuándo se completa algo con el plan: ya está, en qué momento, o cuántas quedan afuera. */
-export type Hito = { tipo: 'listo' } | { tipo: 'momento'; nombre: string } | { tipo: 'faltan'; cantidad: number };
+export interface Plan {
+  planCursadas: Record<string, string[]>;
+  turnosFinales: TurnoFinal[];
+  periodos: Periodo[];
+}
+
+/**
+ * Completa todo lo que le falta al plan, sin mover lo que ya está: cursadas (sumando cuatrimestres),
+ * finales y PPS y PI. Incluye las materias en `cursando`, porque sin aprobarlas no se llega al final.
+ */
+export function completarPlan(estados: Estados, plan: Plan, maximos: { cursadas: number; finales: number }): Plan {
+  let { planCursadas, turnosFinales, periodos } = plan;
+  if (!periodos.length) return plan;
+  const PPS = REGLA_PPS_PI.materiaId;
+  const ubicadas = () => new Set(Object.values(planCursadas).flat());
+  const agregarPeriodo = () => {
+    periodos = [...periodos, siguientePeriodo(periodos.at(-1)!)];
+  };
+  const llenar = () => {
+    planCursadas = sugerirPlan(estados, planCursadas, turnosFinales, periodos, maximos.cursadas, true);
+  };
+
+  llenar();
+  // Dos cuatrimestres seguidos sin agregar nada (uno de cada tipo) indican que lo que resta está bloqueado.
+  let base = { planCursadas, periodos };
+  for (let vacios = 0; vacios < 2 && periodos.length < MAXIMO_PERIODOS; ) {
+    const puestas = ubicadas();
+    if (BASE_PPS.every((m) => tieneCursada(estados[m.id]) || puestas.has(m.id))) break;
+    agregarPeriodo();
+    llenar();
+    if (ubicadas().size > puestas.size) {
+      vacios = 0;
+      base = { planCursadas, periodos };
+    } else vacios++;
+  }
+  ({ planCursadas, periodos } = base);
+
+  const repartir = () => {
+    turnosFinales = sugerirFinales(estados, planCursadas, turnosFinales, periodos, maximos.finales);
+  };
+  repartir();
+
+  if (!tieneCursada(estados[PPS]) && !ubicadas().has(PPS)) {
+    const originales = periodos;
+    const ultimoTurno = ordenarTurnos(turnosFinales).at(-1);
+    while (
+      periodos.length < MAXIMO_PERIODOS &&
+      ultimoTurno &&
+      compararPeriodos(periodos.at(-1)!, ultimoTurno.antesDe) < 0
+    )
+      agregarPeriodo();
+    const { porPeriodo } = simularPlan(estados, planCursadas, turnosFinales, periodos);
+    const i = periodos.findIndex((p) => {
+      const clave = clavePeriodo(p);
+      return (
+        (planCursadas[clave]?.length ?? 0) < maximos.cursadas &&
+        porPeriodo[clave]?.habilitadasParaCursar.includes(PPS)
+      );
+    });
+    const destino = periodos[i];
+    periodos = periodos.slice(0, Math.max(originales.length, i + 1));
+    if (destino) {
+      const clave = clavePeriodo(destino);
+      planCursadas = { ...planCursadas, [clave]: [...(planCursadas[clave] ?? []), PPS] };
+      repartir();
+    }
+  }
+
+  // Los turnos nuevos que quedaron vacíos no aportan nada.
+  const previos = new Set(plan.turnosFinales.map((t) => t.id));
+  turnosFinales = turnosFinales.filter((t) => previos.has(t.id) || t.materias.length > 0);
+  return { planCursadas, turnosFinales, periodos };
+}
+
+/** Cuándo se completa algo con el plan: ya está, en qué momento, o qué queda afuera. */
+export type Hito = { tipo: 'listo' } | { tipo: 'momento'; nombre: string } | { tipo: 'faltan'; ids: string[] };
 
 export function estimarHitos(sim: Simulacion, actuales: Estados, materias: Materia[]) {
   const hito = (cumple: (id: string, e: Estados) => boolean): Hito => {
-    const faltan = (e: Estados) => materias.filter((m) => !cumple(m.id, e)).length;
-    if (faltan(actuales) === 0) return { tipo: 'listo' };
-    const momento = sim.linea.find((x) => faltan(x.estados) === 0);
+    const faltan = (e: Estados) => materias.filter((m) => !cumple(m.id, e)).map((m) => m.id);
+    if (faltan(actuales).length === 0) return { tipo: 'listo' };
+    const momento = sim.linea.find((x) => faltan(x.estados).length === 0);
     return momento
       ? { tipo: 'momento', nombre: momento.nombre }
-      : { tipo: 'faltan', cantidad: faltan(sim.estadoFinalSimulado) };
+      : { tipo: 'faltan', ids: faltan(sim.estadoFinalSimulado) };
   };
   return { cursadas: hito((id, e) => tieneCursada(e[id])), finales: hito(tieneFinal) };
 }

@@ -24,6 +24,9 @@ export interface DatosGuardados {
   /** Clave "2027-1" -> ids de materias. */
   planCursadas: Record<string, string[]>;
   turnosFinales: TurnoFinal[];
+  /** Máximos que usan las sugerencias. */
+  maxCursadas?: number;
+  maxFinales?: number;
   electivasAudesOk?: boolean;
   electivasIngenieriaOk?: boolean;
   libreEleccionOk?: boolean;
