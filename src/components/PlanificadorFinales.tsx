@@ -1,4 +1,4 @@
-import { Plus, Trash2, TriangleAlert, X } from 'lucide-react';
+import { Plus, RotateCcw, Sparkles, Trash2, TriangleAlert, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { PLAN_2023, REGLA_PPS_PI } from '../data/plan2023';
 import type { Cambiar } from '../hooks/useProgreso';
@@ -12,11 +12,15 @@ import {
   motivosCursadaEnPeriodo,
   motivosFinalEnTurno,
   nombreMateria,
+  primerPeriodoPps,
   simularPlan,
+  sugerirFinales,
+  tieneCursada,
   habilitadaParaFinal,
 } from '../utils/correlativas';
 import { clavePeriodo, nombrePeriodo, nombreTurnoSugerido, ordenarTurnos, siguientePeriodo } from '../utils/periodos';
 import type { Pregunta } from './Dialogo';
+import { Estimacion } from './Estimacion';
 import { ASPECTO } from './estados';
 
 const TIPO_ARRASTRE = 'application/x-ingsist-final';
@@ -24,6 +28,7 @@ const TIPO_ARRASTRE = 'application/x-ingsist-final';
 interface Props {
   datos: DatosGuardados;
   cambiar: Cambiar;
+  reemplazar: (datos: DatosGuardados, mensaje: string) => void;
   avisar: (mensaje: string) => void;
   preguntar: (p: Pregunta) => void;
 }
@@ -70,7 +75,8 @@ function MetaPps({ nombre, color, hoy, plan, minimo, exigido }: {
   );
 }
 
-export function PlanificadorFinales({ datos, cambiar, avisar, preguntar }: Props) {
+export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, preguntar }: Props) {
+  const [maximo, setMaximo] = useState(3);
   const [futuras, setFuturas] = useState(false);
   const [sobre, setSobre] = useState<string | null>(null);
   const { estados, planCursadas, turnosFinales, periodos } = datos;
@@ -134,6 +140,43 @@ export function PlanificadorFinales({ datos, cambiar, avisar, preguntar }: Props
     cambiar((d) => ({ ...d, turnosFinales: [...d.turnosFinales, nuevo] }));
   };
 
+  const sugerir = () => {
+    const nuevos = sugerirFinales(estados, planCursadas, turnosFinales, periodos, maximo);
+    const agregados = nuevos.flatMap((t) => t.materias).length - asignados.size;
+    if (!agregados) {
+      avisar(
+        planificadas.size
+          ? 'No hay más finales para repartir con ese máximo y las cursadas del plan.'
+          : 'No hay finales para repartir. Marcá cursadas aprobadas en el mapa o armá primero el plan de cursadas.',
+      );
+      return;
+    }
+    // Los turnos nuevos que quedaron vacíos no aportan nada.
+    const previos = new Set(turnosFinales.map((t) => t.id));
+    reemplazar(
+      { ...datos, turnosFinales: nuevos.filter((t) => previos.has(t.id) || t.materias.length > 0) },
+      `Se ${agregados === 1 ? 'repartió 1 final' : `repartieron ${agregados} finales`}.`,
+    );
+  };
+
+  const PPS = REGLA_PPS_PI.materiaId;
+  const periodoPps =
+    tieneCursada(estados[PPS]) || planificadas.has(PPS)
+      ? null
+      : primerPeriodoPps(estados, planCursadas, turnosFinales, periodos);
+  const ubicarPps = (periodo: Periodo) => {
+    const clave = clavePeriodo(periodo);
+    const existe = periodos.some((p) => clavePeriodo(p) === clave);
+    reemplazar(
+      {
+        ...datos,
+        periodos: existe ? periodos : [...periodos, periodo],
+        planCursadas: { ...planCursadas, [clave]: [...(planCursadas[clave] ?? []), PPS] },
+      },
+      `PPS y PI quedó en ${nombrePeriodo(periodo)}.`,
+    );
+  };
+
   const hoy = avancePps(estados);
   const conPlan = avancePps(sim.estadoFinalSimulado);
 
@@ -161,7 +204,19 @@ export function PlanificadorFinales({ datos, cambiar, avisar, preguntar }: Props
             exigido={REGLA_PPS_PI.porcentajeFinalesAprobados}
           />
         </div>
+        {periodoPps && (
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-linea pt-3">
+            <p>Con este plan podés cursar PPS y PI desde {nombrePeriodo(periodoPps)}.</p>
+            <button type="button" className="boton" onClick={() => ubicarPps(periodoPps)}>
+              <Plus size={16} aria-hidden /> Agregarla al plan de cursadas
+            </button>
+          </div>
+        )}
       </section>
+
+      <div className="mt-4">
+        <Estimacion sim={sim} estados={estados} />
+      </div>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[24rem_1fr]">
         <section aria-labelledby="pendientes">
@@ -255,10 +310,40 @@ export function PlanificadorFinales({ datos, cambiar, avisar, preguntar }: Props
         </section>
 
         <section aria-labelledby="turnos">
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="turnos" className="font-cond text-xl font-semibold">
-              Turnos de finales
-            </h2>
+          <h2 id="turnos" className="font-cond text-xl font-semibold">
+            Turnos de finales
+          </h2>
+          <p className="mt-1 max-w-prose text-sm text-suave">
+            La sugerencia rinde primero los finales de los que dependen más materias, respeta tu máximo y crea los turnos
+            que falten. No mira la dificultad ni cuánto te lleva preparar cada uno.
+          </p>
+          <div className="mt-2 flex flex-wrap items-end gap-1.5">
+            <label className="text-sm text-suave">
+              <span className="mb-1 block">Máximo por turno</span>
+              <select className="campo w-full" value={maximo} onChange={(e) => setMaximo(Number(e.target.value))}>
+                {[1, 2, 3, 4, 5, 6].map((n) => (
+                  <option key={n} value={n}>
+                    {n} {n === 1 ? 'final' : 'finales'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className="boton" onClick={sugerir}>
+              <Sparkles size={16} aria-hidden /> Sugerir finales
+            </button>
+            <button
+              type="button"
+              className="boton"
+              disabled={asignados.size === 0}
+              onClick={() =>
+                reemplazar(
+                  { ...datos, turnosFinales: turnosFinales.map((t) => ({ ...t, materias: [] })) },
+                  'Turnos vacíos. Tus finales aprobados no cambiaron.',
+                )
+              }
+            >
+              <RotateCcw size={16} aria-hidden /> Resetear finales
+            </button>
             <button type="button" className="boton" onClick={agregarTurno}>
               <Plus size={16} aria-hidden /> Agregar turno
             </button>

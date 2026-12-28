@@ -7,6 +7,7 @@ import { compararPorImpacto, motivosBloqueo, nombreMateria, simularPlan, sugerir
 import { MAXIMO_PERIODOS, cambiarInicio, clavePeriodo, nombrePeriodo, siguientePeriodo } from '../utils/periodos';
 import { CriterioSugerencia, SinUbicar } from './InfoPlan';
 import type { Pregunta } from './Dialogo';
+import { Estimacion } from './Estimacion';
 
 const TIPO_ARRASTRE = 'application/x-ingsist-cursada';
 
@@ -176,6 +177,10 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
         {panel === 'faltan' && faltantes.length > 0 && (
           <SinUbicar faltantes={faltantes} cerrar={() => setPanel(null)} />
         )}
+      </div>
+
+      <div className="mt-4">
+        <Estimacion sim={sim} estados={datos.estados} />
       </div>
 
       {cursando > 0 && (

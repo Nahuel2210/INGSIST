@@ -7,10 +7,17 @@ App publicada: https://ingsist.vercel.app
 ## Uso
 
 1. En **Mapa y Mi Estado**, tocá la franja inferior de cada materia para pasar de pendiente a cursando, cursada aprobada y final aprobado. Tocá la materia para ver qué pide y qué destraba.
-2. En **Planificador de Cursadas**, repartí materias por cuatrimestre o usá **Sugerir plan automático**.
-3. En **Planificador de Finales**, asigná finales a turnos y mirá cuánto te falta para PPS y PI.
+2. En **Planificador de Cursadas**, repartí materias por cuatrimestre o usá **Sugerir plan automático**. Ahí ves cuándo terminarías.
+3. En **Planificador de Finales**, asigná finales a turnos, o usá **Sugerir finales**, y mirá cuánto te falta para PPS y PI.
 
 El progreso queda en el navegador donde lo cargaste. Para pasarlo a otro dispositivo, o guardar una copia, usá **Exportar JSON** e **Importar JSON**.
+
+No es una herramienta oficial de la UNICEN.
+
+## Versiones
+
+- `main`: versión 0.2, la que está publicada.
+- `v0.1`: primera versión.
 
 ## Desarrollo
 

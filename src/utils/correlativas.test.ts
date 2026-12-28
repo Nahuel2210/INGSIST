@@ -3,6 +3,10 @@ import { MATERIAS_POR_ID, PLAN_2023 } from '../data/plan2023';
 import type { Estados, Periodo, TurnoFinal } from '../types';
 import {
   contarAvance,
+  estimarHitos,
+  marcarVarias,
+  primerPeriodoPps,
+  sugerirFinales,
   enEspera,
   finalesQueFaltan,
   getDestrabadas,
@@ -183,5 +187,56 @@ describe('sugerirPlan', () => {
       expect(p.planificadasInvalidas, clave).toEqual([]);
       expect(plan[clave]?.length ?? 0).toBeLessThanOrEqual(4);
     }
+  });
+});
+
+describe('sugerirFinales y estimación', () => {
+  const periodos = Array.from({ length: 16 }, (_, i) => P(2027 + Math.floor(i / 2), i % 2 === 0 ? 1 : 2));
+  const plan = sugerirPlan({}, {}, [], periodos, 5);
+
+  it('reparte sin superar el máximo, sin repetir y siempre válido', () => {
+    const turnos = sugerirFinales({}, plan, [turno('mio', P(2027, 2), ['6114'])], periodos, 3);
+    const ids = turnos.flatMap((t) => t.materias);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toHaveLength(37);
+    expect(turnos.find((t) => t.id === 'mio')?.materias).toContain('6114');
+    expect(turnos.every((t) => t.materias.length <= 3)).toBe(true);
+    const r = simularPlan({}, plan, turnos, periodos);
+    for (const t of turnos) expect(r.porTurno[t.id]?.finalesInvalidos).toEqual([]);
+  });
+
+  it('sigue después del último cuatrimestre hasta repartir todo', () => {
+    const turnos = sugerirFinales(con('cursada_aprobada', '6111', '6112', '6113', '6114', '6124'), {}, [], [P(2027, 1)], 1);
+    expect(turnos.map((t) => t.materias.length)).toEqual([1, 1, 1, 1, 1]);
+    expect(turnos.at(-1)?.antesDe).toEqual(P(2029, 1));
+  });
+
+  it('permite ubicar PPS y PI y estima el final de la carrera', () => {
+    expect(primerPeriodoPps({}, plan, [], periodos)).toBeNull();
+    const sinPps = simularPlan({}, plan, [], periodos);
+    expect(estimarHitos(sinPps, {}, PLAN_2023)).toEqual({
+      cursadas: { tipo: 'faltan', cantidad: 1 },
+      finales: { tipo: 'faltan', cantidad: 38 },
+    });
+    const turnos = sugerirFinales({}, plan, [], periodos, 5);
+    const p = primerPeriodoPps({}, plan, turnos, periodos)!;
+    const clave = `${p.anio}-${p.cuatrimestre}`;
+    const completo = { ...plan, [clave]: [...(plan[clave] ?? []), '6523'] };
+    const finales = sugerirFinales({}, completo, turnos, periodos, 5);
+    const h = estimarHitos(simularPlan({}, completo, finales, periodos), {}, PLAN_2023);
+    expect(h.cursadas.tipo).toBe('momento');
+    expect(h.finales.tipo).toBe('momento');
+    const todo = con('final_aprobado', ...PLAN_2023.map((m) => m.id));
+    expect(estimarHitos(simularPlan(todo, {}, [], periodos), todo, PLAN_2023).finales).toEqual({ tipo: 'listo' });
+  });
+
+  it('marcar varias no baja estados, salvo al volver a pendiente', () => {
+    const e: Estados = { 6111: 'final_aprobado', 6112: 'cursando' };
+    expect(marcarVarias(e, ['6111', '6112', '6113'], 'cursada_aprobada')).toEqual({
+      6111: 'final_aprobado',
+      6112: 'cursada_aprobada',
+      6113: 'cursada_aprobada',
+    });
+    expect(marcarVarias(e, ['6111'], 'pendiente')['6111']).toBe('pendiente');
   });
 });

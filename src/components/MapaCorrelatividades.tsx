@@ -11,6 +11,7 @@ import {
   getRequisitos,
   habilitadaParaCursar,
   habilitadaParaFinal,
+  marcarVarias,
   motivosBloqueo,
   nombreMateria,
 } from '../utils/correlativas';
@@ -189,7 +190,58 @@ function Detalle({ id, estados, alCambiarEstado }: {
   );
 }
 
-export function MapaCorrelatividades({ datos, cambiar }: { datos: DatosGuardados; cambiar: Cambiar }) {
+const ACCIONES: [EstadoMateria, string][] = [
+  ['final_aprobado', 'final aprobado'],
+  ['cursada_aprobada', 'cursada aprobada'],
+  ['cursando', 'cursando'],
+  ['pendiente', 'volver a pendiente'],
+];
+
+/** Marca de una vez las materias visibles de un año o de un cuatrimestre. */
+function MarcarVarias({ anio, materias, marcar }: {
+  anio: number;
+  materias: Materia[];
+  marcar: (ids: string[], estado: EstadoMateria, donde: string) => void;
+}) {
+  const grupos = [
+    { clave: 'a', nombre: `Todo ${anio}° año`, lista: materias },
+    { clave: '1', nombre: '1° cuatrimestre', lista: materias.filter((m) => columna(m) === 1) },
+    { clave: '2', nombre: '2° cuatrimestre', lista: materias.filter((m) => columna(m) === 2) },
+  ].filter((g) => g.lista.length > 0);
+  return (
+    <select
+      aria-label={`Marcar varias materias de ${anio}° año`}
+      className="campo w-36 max-sm:min-h-11"
+      value=""
+      onChange={(e) => {
+        const [clave, estado] = e.target.value.split(':');
+        const grupo = grupos.find((g) => g.clave === clave);
+        const accion = ACCIONES.find(([id]) => id === estado);
+        if (grupo && accion) marcar(grupo.lista.map((m) => m.id), accion[0], grupo.nombre);
+      }}
+    >
+      <option value="">Marcar varias</option>
+      {grupos.map((g) => (
+        <optgroup key={g.clave} label={g.nombre}>
+          {ACCIONES.map(([estado, texto]) => (
+            <option key={estado} value={`${g.clave}:${estado}`}>
+              {g.nombre}: {texto}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  );
+}
+
+interface Props {
+  datos: DatosGuardados;
+  cambiar: Cambiar;
+  reemplazar: (datos: DatosGuardados, mensaje: string) => void;
+  avisar: (mensaje: string) => void;
+}
+
+export function MapaCorrelatividades({ datos, cambiar, reemplazar, avisar }: Props) {
   const [filtro, setFiltro] = useState('todas');
   const [seleccionada, setSeleccionada] = useState<string | null>(null);
   const [apuntada, setApuntada] = useState<string | null>(null);
@@ -209,6 +261,17 @@ export function MapaCorrelatividades({ datos, cambiar }: { datos: DatosGuardados
 
   const cambiarEstado = (id: string, estado: EstadoMateria) =>
     cambiar((d) => ({ ...d, estados: { ...d.estados, [id]: estado } }));
+
+  const marcar = (ids: string[], estado: EstadoMateria, donde: string) => {
+    const nuevos = marcarVarias(estados, ids, estado);
+    const cantidad = ids.filter((id) => nuevos[id] !== estados[id]).length;
+    if (!cantidad) avisar(`${donde}: no había nada para cambiar.`);
+    else
+      reemplazar(
+        { ...datos, estados: nuevos },
+        `${donde}: ${cantidad === 1 ? 'cambió 1 materia' : `cambiaron ${cantidad} materias`}.`,
+      );
+  };
 
   return (
     <>
@@ -240,7 +303,10 @@ export function MapaCorrelatividades({ datos, cambiar }: { datos: DatosGuardados
           if (!delAnio.length) return null;
           return (
             <section key={anio} aria-label={`${anio}° año`} className="relative">
-              <h2 className="mb-1.5 font-cond text-lg font-semibold">{anio}° año</h2>
+              <div className="mb-1.5 flex items-center gap-3">
+                <h2 className="shrink-0 font-cond text-lg font-semibold">{anio}° año</h2>
+                <MarcarVarias anio={anio} materias={delAnio} marcar={marcar} />
+              </div>
               <div className="grid gap-x-6 gap-y-3 lg:grid-cols-2">
                 {([1, 2] as const).map((c) => {
                   const materias = delAnio.filter((m) => columna(m) === c);

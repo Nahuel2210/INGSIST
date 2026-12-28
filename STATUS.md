@@ -2,9 +2,14 @@
 
 Última actualización: 28/12/2026
 
+## Versiones
+
+- **0.2** (rama `main`, publicada en Vercel): bienvenida, marcar varias, aviso de no oficial, sugerencia de finales y estimación de egreso.
+- **0.1** (rama `v0.1`): primera versión completa, congelada.
+
 ## Estado actual
 
-App completa: las tres vistas, el motor de reglas y el respaldo funcionan.
+App completa y lista para compartir.
 
 ## Tareas
 
@@ -41,4 +46,5 @@ App completa: las tres vistas, el motor de reglas y el respaldo funcionan.
 
 ## Próximos pasos
 
-- Cargar el estado real de las materias.
+- Confirmar en Alumnos la regla final con final y la promoción en espera.
+- Ideas: compartir el plan con un link, vista previa en WhatsApp, instalable en el celular, botón para reportar errores.

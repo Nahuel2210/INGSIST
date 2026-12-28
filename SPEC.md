@@ -19,6 +19,15 @@ Planificador personal de **cursadas y finales** de Ingeniería de Sistemas, Plan
 
 El encabezado, siempre visible, muestra cursadas y finales sobre 38 (Ingeniería) y sobre 16 (AUDeS).
 
+## Agregados de la versión 0.2
+
+- **Bienvenida** en tres pasos, una sola vez y solo si no hay progreso. Se reabre desde "Cómo se usa", en el pie.
+- **Marcar varias:** cambia el estado de un año o cuatrimestre completo. Con un filtro activo, solo afecta lo visible. Nunca baja un estado, salvo al elegir "volver a pendiente".
+- **Pie** con aviso de que no es oficial, fuentes y versión.
+- **Sugerir finales:** reparte por turno según impacto, con máximo configurable (3). Crea los turnos que falten y no toca lo asignado. **Resetear finales** vacía los turnos.
+- **PPS y PI:** cuando el plan cumple el requisito, se ofrece agregarla al primer cuatrimestre posible.
+- **Cuándo terminás con este plan:** última cursada y último final, para Ingeniería y AUDeS. No incluye horas electivas.
+
 ## Motor de reglas (`src/utils/correlativas.ts`)
 
 Funciones puras. Régimen: RCA 392/22, rectificada por RCA 074/25 y RCA 318/25.

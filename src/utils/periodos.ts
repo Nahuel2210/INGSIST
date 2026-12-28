@@ -27,6 +27,23 @@ export const ordenarTurnos = (turnos: TurnoFinal[]): TurnoFinal[] =>
 export const nombreTurnoSugerido = (antesDe: Periodo): string =>
   antesDe.cuatrimestre === 1 ? `Febrero/Marzo ${antesDe.anio}` : `Julio/Agosto ${antesDe.anio}`;
 
+/** Agrega un turno antes de cada cuatrimestre del plan, y otro después del último, donde no haya. */
+export function completarTurnos(turnos: TurnoFinal[], periodos: Periodo[]): TurnoFinal[] {
+  const ultimo = periodos.at(-1);
+  if (!ultimo) return turnos;
+  const cubiertos = new Set(turnos.map((t) => clavePeriodo(t.antesDe)));
+  const usados = new Set(turnos.map((t) => t.id));
+  const nuevos = [...periodos, siguientePeriodo(ultimo)]
+    .filter((p) => !cubiertos.has(clavePeriodo(p)))
+    .map((p): TurnoFinal => {
+      let id = `t-${clavePeriodo(p)}`;
+      while (usados.has(id)) id += '-b';
+      usados.add(id);
+      return { id, nombre: nombreTurnoSugerido(p), antesDe: p, materias: [] };
+    });
+  return [...turnos, ...nuevos];
+}
+
 export const INICIO_POR_DEFECTO: Periodo = { anio: 2027, cuatrimestre: 1 };
 export const MINIMO_PERIODOS = 4;
 export const MAXIMO_PERIODOS = 40;

@@ -1,13 +1,15 @@
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { BackupButtons } from './components/BackupButtons';
+import { Bienvenida } from './components/Bienvenida';
 import { Dialogo, type Pregunta } from './components/Dialogo';
 import { Header } from './components/Header';
 import { MapaCorrelatividades } from './components/MapaCorrelatividades';
+import { Pie } from './components/Pie';
 import { PlanificadorCursadas } from './components/PlanificadorCursadas';
 import { PlanificadorFinales } from './components/PlanificadorFinales';
 import { VISTAS, type Vista } from './components/Tabs';
-import { useProgreso } from './hooks/useProgreso';
+import { convieneBienvenida, recordarBienvenida, useProgreso } from './hooks/useProgreso';
 import type { DatosGuardados } from './types';
 
 const vistaDelHash = (): Vista => VISTAS.find((v) => `#${v.id}` === window.location.hash)?.id ?? 'mapa';
@@ -24,6 +26,7 @@ export default function App() {
   const { datos, cambiar, avisoInicial, falloGuardado } = useProgreso();
   const [vista, setVista] = useState<Vista>(vistaDelHash);
   const [aviso, setAviso] = useState<Aviso | null>(avisoInicial ? { texto: avisoInicial } : null);
+  const [ayuda, setAyuda] = useState(() => convieneBienvenida(datos));
   const [pregunta, setPregunta] = useState<Pregunta | null>(null);
 
   useEffect(() => {
@@ -42,6 +45,10 @@ export default function App() {
   }, [aviso]);
 
   const avisar = useCallback((texto: string) => setAviso({ texto }), []);
+  const cerrarAyuda = useCallback(() => {
+    recordarBienvenida();
+    setAyuda(false);
+  }, []);
   const cerrarPregunta = useCallback(() => setPregunta(null), []);
   const reemplazar = (nuevos: DatosGuardados, texto: string) => {
     setAviso({ texto, previo: datos, nuevos });
@@ -64,7 +71,7 @@ export default function App() {
         </p>
       )}
       <main className="mx-auto max-w-[100rem] px-3 pt-4 sm:px-5">
-        {vista === 'mapa' && <MapaCorrelatividades datos={datos} cambiar={cambiar} />}
+        {vista === 'mapa' && <MapaCorrelatividades datos={datos} cambiar={cambiar} reemplazar={reemplazar} avisar={avisar} />}
         {vista === 'cursadas' && (
           <PlanificadorCursadas
             datos={datos}
@@ -75,11 +82,16 @@ export default function App() {
           />
         )}
         {vista === 'finales' && (
-          <div className="pb-8">
-            <PlanificadorFinales datos={datos} cambiar={cambiar} avisar={avisar} preguntar={setPregunta} />
-          </div>
+          <PlanificadorFinales
+            datos={datos}
+            cambiar={cambiar}
+            reemplazar={reemplazar}
+            avisar={avisar}
+            preguntar={setPregunta}
+          />
         )}
       </main>
+      <Pie abrirAyuda={() => setAyuda(true)} />
 
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
         {aviso && (
@@ -109,6 +121,7 @@ export default function App() {
           </div>
         )}
       </div>
+      <Bienvenida abierta={ayuda} cerrar={cerrarAyuda} />
       <Dialogo pregunta={pregunta} cerrar={cerrarPregunta} />
     </>
   );

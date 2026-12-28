@@ -22,6 +22,26 @@ function cargar(): { datos: DatosGuardados; aviso: string | null } {
   }
 }
 
+const CLAVE_BIENVENIDA = 'ingsist:bienvenida';
+
+/** La bienvenida se muestra una vez, y solo si todavía no hay progreso cargado. */
+export function convieneBienvenida(datos: DatosGuardados): boolean {
+  try {
+    if (localStorage.getItem(CLAVE_BIENVENIDA) !== null) return false;
+  } catch {
+    // Sin localStorage no hay forma de recordarlo: se muestra.
+  }
+  return Object.values(datos.estados).every((e) => e === 'pendiente');
+}
+
+export function recordarBienvenida(): void {
+  try {
+    localStorage.setItem(CLAVE_BIENVENIDA, '1');
+  } catch {
+    // Se volverá a mostrar en la próxima visita.
+  }
+}
+
 export type Cambiar = (cambio: (d: DatosGuardados) => DatosGuardados) => void;
 
 /** Estado de la app, guardado en localStorage en cada cambio. */
