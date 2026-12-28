@@ -129,7 +129,7 @@ function Detalle({ id, estados, alCambiarEstado }: {
   return (
     <div className="grid gap-x-8 gap-y-3 lg:grid-cols-[17rem_1fr_1fr]">
       <div>
-        <h2 className="pr-10 font-cond text-xl leading-tight font-semibold">{nombreMateria(id)}</h2>
+        <h2 className="pr-10 font-cond text-xl leading-tight font-semibold text-balance">{nombreMateria(id)}</h2>
         <label className="mt-2 flex items-center gap-2 text-sm text-suave">
           Estado
           <select

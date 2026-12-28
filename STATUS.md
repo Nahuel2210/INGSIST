@@ -16,7 +16,7 @@ App completa: las tres vistas, el motor de reglas y el respaldo funcionan.
 - [x] Planificador de finales, con turnos y simulación
 - [x] Guardado local, exportar, importar y reiniciar
 - [x] Escritorio y celular
-- [ ] Deploy en Vercel
+- [x] Deploy en Vercel: https://ingsist.vercel.app (cada push a `main` publica)
 - [ ] Activar GitHub Pages (Settings > Pages > Source: GitHub Actions)
 
 ## Decisiones

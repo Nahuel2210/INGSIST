@@ -2,6 +2,8 @@
 
 Planificador personal de cursadas y finales de Ingeniería de Sistemas (Plan 2023, UNICEN). Todo se guarda en tu navegador.
 
+App publicada: https://ingsist.vercel.app
+
 ## Uso
 
 1. En **Mapa y Mi Estado**, tocá la franja inferior de cada materia para pasar de pendiente a cursando, cursada aprobada y final aprobado. Tocá la materia para ver qué pide y qué destraba.
