@@ -1,0 +1,267 @@
+import { MATERIAS_POR_ID, PLAN_2023, REGLA_PPS_PI } from '../data/plan2023';
+import type { Estados, EstadoMateria, Materia, Periodo, TurnoFinal } from '../types';
+import { clavePeriodo, compararPeriodos, ordenarTurnos } from './periodos';
+
+export const tieneCursada = (e: EstadoMateria | undefined): boolean =>
+  e === 'cursada_aprobada' || e === 'final_aprobado';
+
+export const tieneFinal = (e: EstadoMateria | undefined): boolean => e === 'final_aprobado';
+
+export const nombreMateria = (id: string): string => MATERIAS_POR_ID[id]?.nombre ?? id;
+
+function materiaOError(id: string): Materia {
+  const materia = MATERIAS_POR_ID[id];
+  if (!materia) throw new Error(`Materia desconocida: ${id}`);
+  return materia;
+}
+
+// ---------- Avance ----------
+
+export function contarAvance(estados: Estados, materias: Materia[] = PLAN_2023) {
+  return {
+    total: materias.length,
+    cursadas: materias.filter((m) => tieneCursada(estados[m.id])).length,
+    finales: materias.filter((m) => tieneFinal(estados[m.id])).length,
+  };
+}
+
+const BASE_PPS = PLAN_2023.filter((m) => m.id !== REGLA_PPS_PI.materiaId);
+
+/** Avance hacia el requisito porcentual de PPS y PI (RCA 391/22), sobre las otras 37 unidades. */
+export function avancePps(estados: Estados) {
+  const { cursadas, finales } = contarAvance(estados, BASE_PPS);
+  return {
+    cursadas,
+    finales,
+    porcentajeCursadas: (cursadas / REGLA_PPS_PI.baseUnidades) * 100,
+    porcentajeFinales: (finales / REGLA_PPS_PI.baseUnidades) * 100,
+    cumple:
+      cursadas >= REGLA_PPS_PI.minimoCursadasAprobadas && finales >= REGLA_PPS_PI.minimoFinalesAprobados,
+  };
+}
+
+// ---------- Reglas ----------
+
+/** Qué falta para poder cursar. Vacío si cumple los requisitos. */
+export function motivosBloqueo(materiaId: string, estados: Estados): string[] {
+  const materia = materiaOError(materiaId);
+  if (materia.tipo === 'pps_pi') {
+    const a = avancePps(estados);
+    const motivos: string[] = [];
+    const faltanCursadas = REGLA_PPS_PI.minimoCursadasAprobadas - a.cursadas;
+    const faltanFinales = REGLA_PPS_PI.minimoFinalesAprobados - a.finales;
+    if (faltanCursadas > 0)
+      motivos.push(`Cursadas aprobadas: ${a.cursadas} de ${REGLA_PPS_PI.minimoCursadasAprobadas} necesarias`);
+    if (faltanFinales > 0)
+      motivos.push(`Finales aprobados: ${a.finales} de ${REGLA_PPS_PI.minimoFinalesAprobados} necesarios`);
+    return motivos;
+  }
+  return materia.correlativas
+    .filter((id) => !tieneCursada(estados[id]))
+    .map((id) => `Falta la cursada de ${nombreMateria(id)}`);
+}
+
+/** Qué falta para poder rendir el final. Vacío si cumple los requisitos. */
+export function motivosBloqueoFinal(materiaId: string, estados: Estados): string[] {
+  const materia = materiaOError(materiaId);
+  const propia = tieneCursada(estados[materiaId]) ? [] : ['Falta aprobar la cursada de esta materia'];
+  // Para el final de PPS y PI alcanza con su propia cursada aprobada.
+  return materia.tipo === 'pps_pi' ? propia : [...propia, ...motivosBloqueo(materiaId, estados)];
+}
+
+/** Cumple los requisitos para cursar, sin mirar si ya la cursó. */
+export const puedeCursar = (materiaId: string, estados: Estados): boolean =>
+  motivosBloqueo(materiaId, estados).length === 0;
+
+/** Cumple los requisitos para rendir, sin mirar si ya la rindió. */
+export const puedeRendirFinal = (materiaId: string, estados: Estados): boolean =>
+  motivosBloqueoFinal(materiaId, estados).length === 0;
+
+/** Pendiente y con requisitos cumplidos: la acción siguiente es cursarla. */
+export const habilitadaParaCursar = (id: string, estados: Estados): boolean =>
+  (estados[id] ?? 'pendiente') === 'pendiente' && puedeCursar(id, estados);
+
+/** Con cursada aprobada, sin final y con requisitos cumplidos. */
+export const habilitadaParaFinal = (id: string, estados: Estados): boolean =>
+  !tieneFinal(estados[id]) && puedeRendirFinal(id, estados);
+
+// ---------- Grafo ----------
+
+const DEPENDIENTES: Record<string, string[]> = Object.fromEntries(
+  PLAN_2023.map((m) => [m.id, PLAN_2023.filter((o) => o.correlativas.includes(m.id)).map((o) => o.id)]),
+);
+
+function alcanzables(inicio: string, vecinos: (id: string) => string[]): string[] {
+  const vistos = new Set<string>();
+  const pila = [...vecinos(inicio)];
+  for (let id = pila.pop(); id !== undefined; id = pila.pop()) {
+    if (vistos.has(id)) continue;
+    vistos.add(id);
+    pila.push(...vecinos(id));
+  }
+  return [...vistos].sort();
+}
+
+/** `transitivos` incluye también a los directos. */
+export function getRequisitos(materiaId: string): { directos: string[]; transitivos: string[] } {
+  return {
+    directos: [...materiaOError(materiaId).correlativas].sort(),
+    transitivos: alcanzables(materiaId, (id) => materiaOError(id).correlativas),
+  };
+}
+
+/** `transitivas` incluye también a las directas. */
+export function getDestrabadas(materiaId: string): { directas: string[]; transitivas: string[] } {
+  materiaOError(materiaId);
+  return {
+    directas: [...(DEPENDIENTES[materiaId] ?? [])].sort(),
+    transitivas: alcanzables(materiaId, (id) => DEPENDIENTES[id] ?? []),
+  };
+}
+
+export function getImpacto(materiaId: string) {
+  const { directas, transitivas } = getDestrabadas(materiaId);
+  return { totalDestrabadas: transitivas.length, finalesDependientesDirectos: directas.length };
+}
+
+export function compararPorImpacto(a: string, b: string): number {
+  const ia = getImpacto(a);
+  const ib = getImpacto(b);
+  return (
+    ib.totalDestrabadas - ia.totalDestrabadas ||
+    ib.finalesDependientesDirectos - ia.finalesDependientesDirectos ||
+    a.localeCompare(b)
+  );
+}
+
+// ---------- Simulación ----------
+
+export interface Invalida {
+  id: string;
+  motivos: string[];
+}
+
+export interface ResultadoPeriodo {
+  /** Se dictan en ese cuatrimestre, no están aprobadas y cumplen los requisitos al empezarlo. */
+  habilitadasParaCursar: string[];
+  planificadasInvalidas: Invalida[];
+  horasSemanales: number;
+  /** Materias que cumplen los requisitos recién al terminar este cuatrimestre. */
+  nuevasAlTerminar: string[];
+  estadosAntes: Estados;
+}
+
+export interface ResultadoTurno {
+  finalesInvalidos: Invalida[];
+  estadosAntes: Estados;
+  estadosDespues: Estados;
+}
+
+export interface Simulacion {
+  porPeriodo: Record<string, ResultadoPeriodo>;
+  porTurno: Record<string, ResultadoTurno>;
+  estadoFinalSimulado: Estados;
+}
+
+const seDictaEn = (m: Materia, p: Periodo): boolean =>
+  m.cuatrimestre === null || m.cuatrimestre === p.cuatrimestre;
+
+/** Por qué una materia no puede cursarse en un período, dado el estado al empezarlo. */
+export function motivosCursadaEnPeriodo(id: string, periodo: Periodo, estadosAntes: Estados): string[] {
+  const materia = materiaOError(id);
+  if (tieneCursada(estadosAntes[id])) return ['Ya tiene la cursada aprobada'];
+  const motivos = motivosBloqueo(id, estadosAntes);
+  if (!seDictaEn(materia, periodo)) motivos.unshift(`Se dicta en el ${materia.cuatrimestre}° cuatrimestre`);
+  return motivos;
+}
+
+export function motivosFinalEnTurno(id: string, estadosAntes: Estados): string[] {
+  return tieneFinal(estadosAntes[id]) ? ['Ya tiene el final aprobado'] : motivosBloqueoFinal(id, estadosAntes);
+}
+
+/**
+ * Recorre la línea de tiempo: primero los turnos de final que preceden a cada cuatrimestre
+ * y después sus cursadas. Lo inválido se informa y no se da por aprobado.
+ */
+export function simularPlan(
+  estadoActual: Estados,
+  planCursadas: Record<string, string[]>,
+  planFinales: TurnoFinal[],
+  periodos: Periodo[],
+): Simulacion {
+  const porPeriodo: Simulacion['porPeriodo'] = {};
+  const porTurno: Simulacion['porTurno'] = {};
+  let estados: Estados = { ...estadoActual };
+  const turnos = ordenarTurnos(planFinales);
+
+  const rendir = (turno: TurnoFinal) => {
+    const antes = estados;
+    const despues = { ...antes };
+    const finalesInvalidos: Invalida[] = [];
+    for (const id of turno.materias) {
+      const motivos = motivosFinalEnTurno(id, antes);
+      if (motivos.length) finalesInvalidos.push({ id, motivos });
+      else despues[id] = 'final_aprobado';
+    }
+    porTurno[turno.id] = { finalesInvalidos, estadosAntes: antes, estadosDespues: despues };
+    estados = despues;
+  };
+
+  for (const periodo of [...periodos].sort(compararPeriodos)) {
+    while (turnos[0] && compararPeriodos(turnos[0].antesDe, periodo) <= 0) rendir(turnos.shift()!);
+
+    const antes = estados;
+    const despues = { ...antes };
+    const planificadasInvalidas: Invalida[] = [];
+    let horasSemanales = 0;
+    for (const id of planCursadas[clavePeriodo(periodo)] ?? []) {
+      horasSemanales += materiaOError(id).horasSemanales ?? 0;
+      const motivos = motivosCursadaEnPeriodo(id, periodo, antes);
+      if (motivos.length) planificadasInvalidas.push({ id, motivos });
+      else despues[id] = 'cursada_aprobada';
+    }
+    porPeriodo[clavePeriodo(periodo)] = {
+      habilitadasParaCursar: PLAN_2023.filter(
+        (m) => motivosCursadaEnPeriodo(m.id, periodo, antes).length === 0,
+      ).map((m) => m.id),
+      planificadasInvalidas,
+      horasSemanales,
+      nuevasAlTerminar: PLAN_2023.filter(
+        (m) => !tieneCursada(despues[m.id]) && !puedeCursar(m.id, antes) && puedeCursar(m.id, despues),
+      ).map((m) => m.id),
+      estadosAntes: antes,
+    };
+    estados = despues;
+  }
+  turnos.forEach(rendir);
+
+  return { porPeriodo, porTurno, estadoFinalSimulado: estados };
+}
+
+/**
+ * Completa cada cuatrimestre con las habilitadas de mayor impacto, sin tocar lo ya planificado.
+ * Las que están en `cursando` no se sugieren: ya están en marcha.
+ */
+export function sugerirPlan(
+  estados: Estados,
+  planCursadas: Record<string, string[]>,
+  planFinales: TurnoFinal[],
+  periodos: Periodo[],
+  maximo: number,
+): Record<string, string[]> {
+  let plan = { ...planCursadas };
+  for (const periodo of [...periodos].sort(compararPeriodos)) {
+    const clave = clavePeriodo(periodo);
+    const actuales = plan[clave] ?? [];
+    const lugares = maximo - actuales.length;
+    if (lugares <= 0) continue;
+    const ubicadas = new Set(Object.values(plan).flat());
+    const { porPeriodo } = simularPlan(estados, plan, planFinales, periodos);
+    const nuevas = (porPeriodo[clave]?.habilitadasParaCursar ?? [])
+      .filter((id) => !ubicadas.has(id) && estados[id] !== 'cursando')
+      .sort(compararPorImpacto)
+      .slice(0, lugares);
+    if (nuevas.length) plan = { ...plan, [clave]: [...actuales, ...nuevas] };
+  }
+  return plan;
+}

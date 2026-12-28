@@ -1,0 +1,75 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Barlow', system-ui, sans-serif;
+  --font-cond: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
+
+  --color-fondo: #101b30;
+  --color-panel: #1a2842;
+  --color-alto: #263858;
+  --color-linea: #42557c;
+  --color-texto: #f3f6fc;
+  --color-suave: #b3c0dc;
+
+  /* Estados de una materia */
+  --color-pendiente: #9aa8c4;
+  --color-cursando: #6bb5ff;
+  --color-cursada: #ffc04d;
+  --color-final: #52d9a0;
+
+  /* Relaciones entre materias */
+  --color-requisito: #ff93b8;
+  --color-destraba: #bda3ff;
+  --color-error: #ff8676;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scrollbar-color: var(--color-linea) transparent;
+  }
+  body {
+    @apply bg-fondo font-sans text-texto antialiased;
+  }
+  button,
+  select,
+  summary,
+  label:has(input[type='checkbox']) {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-texto);
+    outline-offset: 2px;
+  }
+  input[type='checkbox'] {
+    accent-color: var(--color-final);
+    width: 1.05rem;
+    height: 1.05rem;
+    flex-shrink: 0;
+  }
+  dialog::backdrop {
+    background: rgb(6 11 22 / 0.72);
+  }
+}
+
+@layer components {
+  .boton {
+    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-linea bg-panel px-3 text-sm font-medium hover:bg-alto disabled:opacity-50;
+  }
+  .campo {
+    @apply min-h-9 rounded-md border border-linea bg-fondo px-2 text-sm text-texto disabled:opacity-60;
+  }
+  .icono {
+    @apply inline-flex size-9 shrink-0 items-center justify-center rounded-md text-suave hover:bg-alto hover:text-texto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
