@@ -22,7 +22,7 @@ const MARCO: Record<Exclude<Relacion, null>, string> = {
   'req-indirecto': 'outline-2 outline-dashed outline-lila/75',
   'des-directa': 'outline-2 outline-ambar',
   'des-indirecta': 'outline-2 outline-dashed outline-ambar/75',
-  ajena: '*:opacity-35',
+  ajena: '*:opacity-55',
 };
 
 const ROTULO: Partial<Record<Exclude<Relacion, null>, ['requisito' | 'destraba', string]>> = {
