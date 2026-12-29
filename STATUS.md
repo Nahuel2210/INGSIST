@@ -25,13 +25,14 @@ App completa y lista para compartir.
 - [x] Explicación del criterio de sugerencia y de las materias sin ubicar
 - [x] Guardado local, exportar, importar y reiniciar
 - [x] Escritorio y celular
-- [x] Deploy en Vercel: https://ingsist.vercel.app (cada push a `main` publica)
+- [x] Deploy en Vercel: https://cumbre.inna.com.ar (cada push a `main` publica)
 - [ ] Activar GitHub Pages (Settings > Pages > Source: GitHub Actions)
 
 ## Decisiones
 
 - **29/12, estética:** se enciende solo lo que se puede hacer ahora (opción A). El nombre Cumbre lo eligió Claude por pedido de Nahuel.
 - **29/12, firma:** "Hecho por INNA, estudio digital de Tandil", con enlaces a la página, Instagram y correo.
+- **29/12, dominio:** cumbre.inna.com.ar. El DNS de inna.com.ar no se mudó: sigue en la misma cuenta de siempre. La dirección vieja (ingsist.vercel.app) sigue andando.
 
 - **Finales con finales, cursadas con cursadas.** Un final marcado sin los finales anteriores queda como "Promoción en espera": vale como cursada y no suma como final hasta que se acredita.
 - **Resetear plan** vacía solo el plan de cursadas y se puede deshacer.
@@ -48,6 +49,7 @@ App completa y lista para compartir.
 ## Problemas conocidos
 
 - El progreso no se sincroniza entre dispositivos: hay que exportar e importar.
+- El progreso se guarda por dirección: el de ingsist.vercel.app no pasa solo a cumbre.inna.com.ar.
 - El arrastre es solo para mouse. En celular se usan los selectores.
 
 ## Próximos pasos

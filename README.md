@@ -4,7 +4,7 @@ Plan de carrera de Ingeniería de Sistemas (Plan 2023, UNICEN): qué podés curs
 
 Hecho por [INNA](https://www.inna.com.ar), estudio digital de Tandil. El logo y los fondos son de INNA.
 
-App publicada: https://ingsist.vercel.app
+App publicada: https://cumbre.inna.com.ar
 
 ## Uso
 
