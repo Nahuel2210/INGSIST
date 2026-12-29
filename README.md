@@ -18,8 +18,7 @@ No es una herramienta oficial de la UNICEN.
 
 ## Versiones
 
-- `main`: la versión publicada.
-- `estilo-inna`: versión 0.3, con la estética de INNA.
+- `main`: versión 0.3, la que está publicada.
 - `v0.2`: última versión con el diseño anterior.
 - `v0.1`: primera versión.
 

@@ -4,8 +4,8 @@
 
 ## Versiones
 
-- **0.3** (rama `estilo-inna`, en vista previa): Cumbre, con la estética de INNA. Pasa a `main` cuando Nahuel la apruebe.
-- **0.2** (ramas `v0.2` y `main`, publicada en Vercel): bienvenida, marcar varias, aviso de no oficial, sugerencia de finales y estimación de egreso.
+- **0.3** (rama `main`, publicada en Vercel): Cumbre, con la estética de INNA. Aprobada por Nahuel el 29/12/2026.
+- **0.2** (rama `v0.2`): bienvenida, marcar varias, aviso de no oficial, sugerencia de finales y estimación de egreso.
 - **0.1** (rama `v0.1`): primera versión completa, congelada.
 
 ## Estado actual
