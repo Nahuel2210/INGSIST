@@ -1,56 +1,62 @@
 import type { ReactNode } from 'react';
+import isotipo from '../assets/isotipo.svg';
+import logo from '../assets/logo.svg';
 import { PLAN_2023 } from '../data/plan2023';
+import { NOMBRE } from '../marca';
 import type { DatosGuardados } from '../types';
 import { contarAvance } from '../utils/correlativas';
+import { Numero, vars } from './Piezas';
 import { Tabs, type Vista } from './Tabs';
 
 const AUDES = PLAN_2023.filter((m) => m.esAudes);
 
-function Barra({ nombre, valor, total, color, espera = 0 }: {
+function Barra({ nombre, titulo, valor, total, espera = 0 }: {
   nombre: string;
+  titulo: string;
   valor: number;
   total: number;
-  color: string;
   espera?: number;
 }) {
   return (
-    <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 text-sm md:grid-cols-[4.2rem_1fr_3rem]">
-      <span className="text-suave">{nombre}</span>
+    <div className="flex min-w-0 flex-1 items-center gap-2 text-rotulo whitespace-nowrap">
+      <span className="text-ceniza">{nombre}</span>
       <div
         role="progressbar"
-        aria-label={`${nombre} aprobados`}
+        aria-label={`${nombre} de ${titulo} con aprobación`}
         aria-valuenow={valor}
         aria-valuemin={0}
         aria-valuemax={total}
-        className="flex h-1 overflow-hidden rounded-full bg-alto max-md:order-last max-md:col-span-2 md:h-2"
+        aria-valuetext={`${valor} de ${total}${espera ? `, ${espera} en espera` : ''}`}
+        className="relative h-1.5 min-w-6 flex-1 rounded-full bg-campo"
       >
-        <div className={`h-full ${color}`} style={{ width: `${(valor / total) * 100}%` }} />
-        <div className="h-full bg-espera/70" style={{ width: `${(espera / total) * 100}%` }} />
+        {espera > 0 && (
+          <div
+            className="absolute inset-y-0 left-0 rounded-full bg-violeta"
+            style={{ width: `${((valor + espera) / total) * 100}%` }}
+          />
+        )}
+        <div className="calor absolute inset-0" style={vars({ '--valor': valor / total })} />
       </div>
-      <span className="text-right font-semibold tabular-nums">
-        {valor}/{total}
+      <span className="font-medium text-crema tabular-nums">
+        <Numero valor={valor} />
+        <span className="text-ceniza">/{total}</span>
       </span>
     </div>
   );
 }
 
-function Titulo({ nombre, corto, children, avance }: {
+function Avance({ nombre, avance, className = '', children }: {
   nombre: string;
-  corto: string;
-  children?: ReactNode;
   avance: ReturnType<typeof contarAvance>;
+  className?: string;
+  children?: ReactNode;
 }) {
   return (
-    <section aria-label={`Progreso ${nombre}`} className="min-w-0">
-      <div className="flex min-h-6 items-center justify-between gap-2">
-        <h2 className="font-cond font-semibold">
-          <span className="md:hidden">{corto}</span>
-          <span className="max-md:hidden">{nombre}</span>
-        </h2>
-        {children}
-      </div>
-      <Barra nombre="Cursadas" valor={avance.cursadas} total={avance.total} color="bg-cursada" />
-      <Barra nombre="Finales" valor={avance.finales} total={avance.total} color="bg-final" espera={avance.enEspera} />
+    <section aria-label={`Progreso de ${nombre}`} className={`min-w-0 flex-1 items-center gap-x-4 ${className}`}>
+      <h2 className="text-rotulo font-medium max-md:sr-only">{nombre}</h2>
+      <Barra nombre="Cursadas" titulo={nombre} valor={avance.cursadas} total={avance.total} />
+      <Barra nombre="Finales" titulo={nombre} valor={avance.finales} total={avance.total} espera={avance.enEspera} />
+      {children}
     </section>
   );
 }
@@ -58,46 +64,38 @@ function Titulo({ nombre, corto, children, avance }: {
 interface Props {
   datos: DatosGuardados;
   vista: Vista;
-  botones: ReactNode;
-  alCambiarElectivas: (ok: boolean) => void;
+  menu: ReactNode;
 }
 
-export function Header({ datos, vista, botones, alCambiarElectivas }: Props) {
-  const avance = contarAvance(datos.estados);
+export function Header({ datos, vista, menu }: Props) {
   return (
-    <header className="sticky top-0 z-30 border-b border-linea bg-fondo">
-      <div className="mx-auto max-w-[100rem] px-3 pt-2.5 sm:px-5">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="font-cond text-[0.9375rem] leading-tight font-semibold text-balance sm:text-xl">
-            INGSIST, Planificador Ingeniería de Sistemas (Plan 2023)
-          </h1>
-          {botones}
-        </div>
-        <div className="mt-1.5 grid grid-cols-2 gap-x-5 md:gap-x-10">
-          <Titulo nombre="Ingeniería de Sistemas" corto="Ingeniería" avance={avance}>
-            {avance.enEspera > 0 && (
-              <span className="text-sm whitespace-nowrap text-espera">
-                {avance.enEspera} <span className="max-md:hidden">{avance.enEspera === 1 ? 'promoción' : 'promociones'} </span>
-                en espera
-              </span>
-            )}
-          </Titulo>
-          <Titulo nombre="AUDeS (título intermedio)" corto="AUDeS" avance={contarAvance(datos.estados, AUDES)}>
-            <label className="flex items-center gap-1.5 text-sm text-suave">
-              <input
-                type="checkbox"
-                checked={datos.electivasAudesOk ?? false}
-                onChange={(e) => alCambiarElectivas(e.target.checked)}
-              />
-              <span className="max-md:hidden">60 hs electivas</span>
-              <span className="md:hidden">Electivas</span>
-            </label>
-          </Titulo>
-        </div>
-        <div className="mt-1.5">
-          <Tabs vista={vista} />
+    <header className="sticky top-0 z-30 border-b border-linea-suave bg-noche">
+      <div className="contenedor flex h-15 items-center justify-between gap-3 md:h-16 md:gap-5">
+        <a href="#mapa" className="flex shrink-0 items-center gap-3.5 rounded-campo" aria-label={`${NOMBRE}, de INNA. Ir al mapa`}>
+          <img src={isotipo} alt="" width={28} height={28} className="size-7 min-[24rem]:hidden" />
+          <img src={logo} alt="" width={88} height={28} className="hidden h-7 w-auto min-[24rem]:block" />
+          <span aria-hidden className="h-6 w-px bg-linea" />
+          <span className="text-xl font-medium tracking-[-0.03em] text-crema">{NOMBRE}</span>
+        </a>
+        <Tabs vista={vista} />
+        <div className="ml-auto">{menu}</div>
+      </div>
+      <div className="border-t border-linea-suave">
+        <div className="contenedor flex h-10 items-center gap-x-10">
+          <Avance nombre="Ingeniería" avance={contarAvance(datos.estados)} className="flex" />
+          <Avance nombre="AUDeS" avance={contarAvance(datos.estados, AUDES)} className="hidden md:flex" />
         </div>
       </div>
     </header>
+  );
+}
+
+/** En el celular el encabezado solo muestra Ingeniería: el título intermedio va en la portada del mapa. */
+export function AvanceAudes({ datos }: { datos: DatosGuardados }) {
+  return (
+    <div className="md:hidden">
+      <p className="mb-2 text-rotulo font-medium text-crema">Título intermedio (AUDeS)</p>
+      <Avance nombre="AUDeS" avance={contarAvance(datos.estados, AUDES)} className="flex" />
+    </div>
   );
 }

@@ -4,45 +4,59 @@ import { enEspera } from '../utils/correlativas';
 
 interface Aspecto {
   nombre: string;
+  /** Para tarjetas angostas. */
+  corto: string;
   Icono: LucideIcon;
-  /** Relleno sólido, para el botón de estado. */
-  solido: string;
-  /** Borde y fondo de la tarjeta. */
+  /** Botón de estado. */
+  estado: string;
+  /** Borde y fondo de la tarjeta. Ninguno usa ámbar: ese calor es solo para lo que se puede hacer ahora. */
   tarjeta: string;
+  /** Color del nombre de la materia. */
+  titulo: string;
 }
 
 export const ASPECTO: Record<EstadoMateria, Aspecto> = {
   pendiente: {
     nombre: 'Pendiente',
+    corto: 'Pendiente',
     Icono: Circle,
-    solido: 'bg-alto text-texto',
-    tarjeta: 'border-linea bg-panel',
+    estado: 'border-linea text-ceniza',
+    tarjeta: 'border-linea-suave bg-placa',
+    titulo: 'text-papel',
   },
   cursando: {
     nombre: 'Cursando',
+    corto: 'Cursando',
     Icono: BookOpen,
-    solido: 'bg-cursando text-fondo',
-    tarjeta: 'border-cursando/60 bg-[#17304f]',
+    estado: 'border-lila bg-violeta/55 text-papel',
+    tarjeta: 'border-lila bg-placa tibia',
+    titulo: 'text-crema',
   },
   cursada_aprobada: {
     nombre: 'Cursada aprobada',
+    corto: 'Cursada',
     Icono: Check,
-    solido: 'bg-cursada text-fondo',
-    tarjeta: 'border-cursada/60 bg-[#35301f]',
+    estado: 'border-linea-fuerte bg-campo text-crema',
+    tarjeta: 'border-linea-fuerte bg-placa',
+    titulo: 'text-crema',
   },
   final_aprobado: {
     nombre: 'Final aprobado',
+    corto: 'Final',
     Icono: CheckCheck,
-    solido: 'bg-final text-fondo',
-    tarjeta: 'border-final/60 bg-[#173a3a]',
+    estado: 'border-crema/80 bg-crema/14 text-crema',
+    tarjeta: 'border-linea-suave bg-noche',
+    titulo: 'text-crema',
   },
 };
 
 export const ASPECTO_ESPERA: Aspecto = {
   nombre: 'Promoción en espera',
+  corto: 'En espera',
   Icono: Hourglass,
-  solido: 'bg-espera text-fondo',
-  tarjeta: 'border-espera/60 bg-[#2b3a2c]',
+  estado: 'border-dashed border-linea-fuerte text-papel',
+  tarjeta: 'border-dashed border-linea-fuerte bg-noche',
+  titulo: 'text-papel',
 };
 
 /** Aspecto real de una materia: un final sin los finales anteriores es una promoción en espera. */

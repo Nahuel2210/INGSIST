@@ -1,10 +1,11 @@
 # Estado del proyecto
 
-Última actualización: 28/12/2026
+Última actualización: 29/12/2026
 
 ## Versiones
 
-- **0.2** (rama `main`, publicada en Vercel): bienvenida, marcar varias, aviso de no oficial, sugerencia de finales y estimación de egreso.
+- **0.3** (rama `estilo-inna`, en vista previa): Cumbre, con la estética de INNA. Pasa a `main` cuando Nahuel la apruebe.
+- **0.2** (ramas `v0.2` y `main`, publicada en Vercel): bienvenida, marcar varias, aviso de no oficial, sugerencia de finales y estimación de egreso.
 - **0.1** (rama `v0.1`): primera versión completa, congelada.
 
 ## Estado actual
@@ -28,6 +29,9 @@ App completa y lista para compartir.
 - [ ] Activar GitHub Pages (Settings > Pages > Source: GitHub Actions)
 
 ## Decisiones
+
+- **29/12, estética:** se enciende solo lo que se puede hacer ahora (opción A). El nombre Cumbre lo eligió Claude por pedido de Nahuel.
+- **29/12, firma:** "Hecho por INNA, estudio digital de Tandil", con enlaces a la página, Instagram y correo.
 
 - **Finales con finales, cursadas con cursadas.** Un final marcado sin los finales anteriores queda como "Promoción en espera": vale como cursada y no suma como final hasta que se acredita.
 - **Resetear plan** vacía solo el plan de cursadas y se puede deshacer.

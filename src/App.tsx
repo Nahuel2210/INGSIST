@@ -6,10 +6,12 @@ import { Dialogo, type Pregunta } from './components/Dialogo';
 import { Header } from './components/Header';
 import { MapaCorrelatividades } from './components/MapaCorrelatividades';
 import { Pie } from './components/Pie';
+import { Alerta } from './components/Piezas';
 import { PlanificadorCursadas } from './components/PlanificadorCursadas';
 import { PlanificadorFinales } from './components/PlanificadorFinales';
-import { VISTAS, type Vista } from './components/Tabs';
+import { BarraInferior, VISTAS, type Vista } from './components/Tabs';
 import { convieneBienvenida, recordarBienvenida, useProgreso } from './hooks/useProgreso';
+import { NOMBRE } from './marca';
 import type { DatosGuardados } from './types';
 
 const vistaDelHash = (): Vista => VISTAS.find((v) => `#${v.id}` === window.location.hash)?.id ?? 'mapa';
@@ -39,6 +41,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const nombre = VISTAS.find((v) => v.id === vista)?.nombre;
+    document.title = vista === 'mapa' ? `${NOMBRE}: plan de carrera de Ingeniería de Sistemas` : `${nombre} | ${NOMBRE}`;
+  }, [vista]);
+
+  useEffect(() => {
     if (!aviso) return;
     const t = setTimeout(() => setAviso(null), 9000);
     return () => clearTimeout(t);
@@ -55,52 +62,52 @@ export default function App() {
     cambiar(() => nuevos);
   };
 
+  const comunes = { datos, cambiar, reemplazar, avisar, preguntar: setPregunta };
+
   return (
     <>
+      <a
+        href="#contenido"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('contenido')?.focus();
+        }}
+        className="boton boton-sol fixed top-2 left-4 z-50 not-focus:sr-only"
+      >
+        Saltar al contenido
+      </a>
+      <div key={`fondo-${vista}`} aria-hidden className={`fondo fondo-${vista} animate-entra`} />
       <Header
         datos={datos}
         vista={vista}
-        alCambiarElectivas={(ok) => cambiar((d) => ({ ...d, electivasAudesOk: ok }))}
-        botones={
-          <BackupButtons datos={datos} reemplazar={reemplazar} avisar={avisar} preguntar={setPregunta} />
-        }
+        menu={<BackupButtons datos={datos} reemplazar={reemplazar} avisar={avisar} preguntar={setPregunta} />}
       />
       {falloGuardado && (
-        <p role="alert" className="bg-error px-4 py-2 text-center font-medium text-fondo">
-          El navegador no deja guardar los cambios. Exportá el JSON antes de cerrar esta página.
-        </p>
+        <div role="alert" className="border-b border-terracota bg-placa">
+          <div className="contenedor py-3">
+            <Alerta>El navegador no deja guardar los cambios. Exportá el JSON antes de cerrar esta página.</Alerta>
+          </div>
+        </div>
       )}
-      <main className="mx-auto max-w-[100rem] px-3 pt-4 sm:px-5">
-        {vista === 'mapa' && <MapaCorrelatividades datos={datos} cambiar={cambiar} reemplazar={reemplazar} avisar={avisar} />}
-        {vista === 'cursadas' && (
-          <PlanificadorCursadas
-            datos={datos}
-            cambiar={cambiar}
-            reemplazar={reemplazar}
-            avisar={avisar}
-            preguntar={setPregunta}
-          />
-        )}
-        {vista === 'finales' && (
-          <PlanificadorFinales
-            datos={datos}
-            cambiar={cambiar}
-            reemplazar={reemplazar}
-            avisar={avisar}
-            preguntar={setPregunta}
-          />
-        )}
+      <main id="contenido" tabIndex={-1} key={vista} className="animate-entra outline-none">
+        {vista === 'mapa' && <MapaCorrelatividades {...comunes} />}
+        {vista === 'cursadas' && <PlanificadorCursadas {...comunes} />}
+        {vista === 'finales' && <PlanificadorFinales {...comunes} />}
       </main>
       <Pie abrirAyuda={() => setAyuda(true)} />
+      <BarraInferior vista={vista} />
 
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-0 z-40 flex justify-center px-3 max-md:bottom-[calc(var(--barra)+var(--borde-seguro)+0.75rem)] md:bottom-6"
+      >
         {aviso && (
-          <div className="pointer-events-auto flex max-w-xl items-center gap-2 rounded-lg bg-texto py-1.5 pr-1.5 pl-4 text-[0.9375rem] font-medium text-fondo">
-            <span>{aviso.texto}</span>
+          <div className="flota pointer-events-auto flex max-w-xl animate-entra items-center gap-1 rounded-tarjeta border border-linea bg-campo py-1.5 pr-1.5 pl-5 text-chico font-medium text-crema">
+            <span className="py-1.5">{aviso.texto}</span>
             {aviso.previo && aviso.nuevos === datos && (
               <button
                 type="button"
-                className="min-h-9 rounded-md px-3 font-semibold underline underline-offset-2"
+                className="min-h-11 rounded-full px-4 font-semibold text-ambar transition-colors duration-200 hover:text-naranja"
                 onClick={() => {
                   const { previo } = aviso;
                   if (previo) cambiar(() => previo);
@@ -110,12 +117,7 @@ export default function App() {
                 Deshacer
               </button>
             )}
-            <button
-              type="button"
-              aria-label="Cerrar aviso"
-              className="flex size-9 shrink-0 items-center justify-center"
-              onClick={() => setAviso(null)}
-            >
+            <button type="button" aria-label="Cerrar aviso" className="icono" onClick={() => setAviso(null)}>
               <X size={16} aria-hidden />
             </button>
           </div>

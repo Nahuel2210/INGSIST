@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react';
+import isotermas from '../assets/fondos/isotermas.webp';
+import { NOMBRE } from '../marca';
+import { vars } from './Piezas';
 
 const PASOS = [
-  ['Marcá lo que ya aprobaste', 'Tocá la franja de abajo de cada materia, o usá “Marcar varias” para cargar un año entero.'],
-  ['Armá tus cursadas', 'Elegí cuántas materias querés por cuatrimestre, tocá “Sugerir plan” y ajustalo a tu gusto.'],
-  ['Repartí tus finales', 'Tocá “Sugerir finales” y vas a ver cuándo terminarías y cuándo podés empezar PPS y PI.'],
+  ['Marcá tu avance', 'Tocá el estado de cada materia que aprobaste. Con “Marcar varias” cargás un año entero.'],
+  ['Armá tus cursadas', 'Elegí cuántas materias querés por cuatrimestre y pedí una sugerencia. Después la ajustás.'],
+  ['Repartí tus finales', 'Vas a ver cuándo terminarías y desde cuándo podés empezar PPS y PI.'],
 ] as const;
 
 export function Bienvenida({ abierta, cerrar }: { abierta: boolean; cerrar: () => void }) {
@@ -18,37 +21,44 @@ export function Bienvenida({ abierta, cerrar }: { abierta: boolean; cerrar: () =
       ref={ref}
       onClose={cerrar}
       aria-labelledby="bienvenida-titulo"
-      className="m-auto w-[min(34rem,calc(100vw-1.5rem))] rounded-lg border border-linea bg-panel p-5 text-texto max-sm:p-4 sm:p-6"
+      className="flota m-auto w-[min(40rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden rounded-formulario border border-linea bg-placa text-papel open:flex"
     >
-      <h2 id="bienvenida-titulo" className="font-cond text-2xl leading-tight font-semibold text-balance">
-        Planificá tu carrera en tres pasos
-      </h2>
-      <p className="mt-1 text-suave">Ingeniería de Sistemas, Plan 2023, UNICEN.</p>
-      <ol className="mt-3 space-y-2.5">
-        {PASOS.map(([titulo, texto], i) => (
-          <li key={titulo} className="grid grid-cols-[2rem_1fr] gap-x-3">
-            <span aria-hidden className="flex size-8 items-center justify-center rounded-md bg-alto font-cond text-lg font-semibold">
-              {i + 1}
-            </span>
-            <div>
-              <h3 className="font-semibold">{titulo}</h3>
-              <p className="text-[0.9375rem] text-suave">{texto}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-3 border-t border-linea pt-3 text-sm text-suave">
-        No es oficial: confirmá lo importante en Alumnos. Tu progreso queda solo en este navegador; para tener una copia,
-        exportá el JSON.
-      </p>
-      <button
-        type="button"
-        autoFocus
-        onClick={cerrar}
-        className="boton mt-4 w-full border-texto! bg-texto! font-semibold text-fondo hover:brightness-90"
+      <div className="overflow-y-auto overscroll-contain">
+      <div
+        className="relative bg-noche bg-cover px-5 pt-5 pb-4 sm:px-8 sm:pt-9 sm:pb-7"
+        style={{
+          backgroundImage: `linear-gradient(0deg, var(--color-placa), transparent 55%), linear-gradient(90deg, var(--color-placa), rgb(36 43 55 / .82) 46%, rgb(36 43 55 / .06)), url(${isotermas})`,
+          backgroundPosition: '100% 42%',
+        }}
       >
-        Empezar
-      </button>
+        <h2 id="bienvenida-titulo" className="text-[2.125rem] leading-[1.04] font-bold tracking-[-0.045em] sm:text-[2.75rem]">
+          {NOMBRE}
+          <span className="text-naranja">.</span>
+        </h2>
+        <p className="mt-2 max-w-[24ch] text-lg leading-snug text-papel sm:max-w-[30ch]">
+          Tu plan de carrera de Ingeniería de Sistemas, en tres pasos.
+        </p>
+      </div>
+      <div className="px-5 pb-4 sm:px-8 sm:pb-6">
+        <ol className="grid gap-x-5 gap-y-3 sm:grid-cols-3">
+          {PASOS.map(([titulo, texto], i) => (
+            <li key={titulo}>
+              <span aria-hidden className="tramo mb-2 block h-0.5 rounded-full" style={vars({ '--total': 3, '--lugar': i / 2 })} />
+              <h3 className="font-semibold">{titulo}</h3>
+              <p className="mt-0.5 text-chico text-papel">{texto}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-4 text-rotulo text-ceniza">
+          No es un sitio oficial de la UNICEN: confirmá lo importante en Alumnos. Tu progreso queda solo en este navegador.
+        </p>
+      </div>
+      </div>
+      <div className="border-t border-linea-suave px-5 py-4 sm:px-8">
+        <button type="button" autoFocus onClick={cerrar} className="boton boton-sol w-full sm:w-auto">
+          Empezar
+        </button>
+      </div>
     </dialog>
   );
 }

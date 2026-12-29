@@ -1,4 +1,4 @@
-import { Plus, RotateCcw, Sparkles, Trash2, TriangleAlert, X } from 'lucide-react';
+import { Plus, RotateCcw, Sparkles, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { PLAN_2023, REGLA_PPS_PI } from '../data/plan2023';
 import type { Cambiar } from '../hooks/useProgreso';
@@ -22,7 +22,8 @@ import {
 import { clavePeriodo, nombrePeriodo, nombreTurnoSugerido, ordenarTurnos, siguientePeriodo } from '../utils/periodos';
 import type { Pregunta } from './Dialogo';
 import { Estimacion } from './Estimacion';
-import { ASPECTO } from './estados';
+import { Alerta, Portada, Punto, vars } from './Piezas';
+import { ASPECTO, ASPECTO_ESPERA } from './estados';
 
 const TIPO_ARRASTRE = 'application/x-ingsist-final';
 
@@ -42,8 +43,7 @@ const pct = (n: number) => `${n.toLocaleString('es-AR', { maximumFractionDigits:
 const cursablesEn = (periodo: Periodo, estados: Estados) =>
   PLAN_2023.filter((m) => motivosCursadaEnPeriodo(m.id, periodo, estados).length === 0).map((m) => m.id);
 
-function MetaPps({ nombre, color, hoy, plan, minimo, exigido }: {
-  color: string;
+function MetaPps({ nombre, hoy, plan, minimo, exigido }: {
   nombre: string;
   hoy: number;
   plan: number;
@@ -51,24 +51,24 @@ function MetaPps({ nombre, color, hoy, plan, minimo, exigido }: {
   exigido: number;
 }) {
   const faltan = minimo - hoy;
-  const ancho = (n: number) => `${(n / REGLA_PPS_PI.baseUnidades) * 100}%`;
+  const base = REGLA_PPS_PI.baseUnidades;
+  const ancho = (n: number) => `${(n / base) * 100}%`;
   return (
     <div>
-      <p className="flex flex-wrap justify-between gap-x-3 text-sm">
-        <span className="font-medium">{nombre}</span>
-        <span className="text-suave tabular-nums">
-          Hoy {hoy} ({pct((hoy / REGLA_PPS_PI.baseUnidades) * 100)}), con el plan {plan} (
-          {pct((plan / REGLA_PPS_PI.baseUnidades) * 100)})
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="font-semibold text-crema">{nombre}</span>
+        <span className="text-rotulo text-ceniza tabular-nums">
+          Hoy {hoy} ({pct((hoy / base) * 100)}), con el plan {plan} ({pct((plan / base) * 100)})
         </span>
       </p>
-      <div className="relative mt-1 h-3 rounded-sm bg-alto" aria-hidden>
-        <div className={`absolute inset-y-0 left-0 rounded-sm opacity-45 ${color}`} style={{ width: ancho(plan) }} />
-        <div className={`absolute inset-y-0 left-0 rounded-sm ${color}`} style={{ width: ancho(hoy) }} />
-        <div className="absolute -inset-y-1 w-0.5 bg-texto" style={{ left: ancho(minimo) }} />
+      <div className="relative mt-2.5 h-2.5 rounded-full bg-campo" aria-hidden>
+        <div className="absolute inset-y-0 left-0 rounded-full bg-violeta" style={{ width: ancho(plan) }} />
+        <div className="calor absolute inset-0" style={vars({ '--valor': hoy / base })} />
+        <div className="absolute -inset-y-1.5 w-0.5 rounded-full bg-crema" style={{ left: ancho(minimo) }} />
       </div>
-      <p className="mt-1 text-sm text-suave">
-        Mínimo: {minimo} de {REGLA_PPS_PI.baseUnidades} ({exigido * 100}%).{' '}
-        <span className="font-semibold text-texto">
+      <p className="mt-3 text-chico text-papel">
+        Mínimo: {minimo} de {base} ({exigido * 100}%).{' '}
+        <span className="font-semibold text-crema">
           {faltan <= 0 ? 'Ya lo alcanzaste.' : faltan === 1 ? 'Te falta 1.' : `Te faltan ${faltan}.`}
         </span>
       </p>
@@ -190,14 +190,21 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
 
   return (
     <>
-      <section aria-labelledby="pps" className="rounded-lg border border-linea bg-panel p-4">
-        <h2 id="pps" className="font-cond text-xl font-semibold">
+      <Portada titulo="Qué rendís y cuándo">
+        Repartí los finales por turno. Primero, los que más finales habilitan.
+      </Portada>
+
+      <div>
+      <div className="contenedor pb-12">
+      <Estimacion datos={datos} sim={sim} reemplazar={reemplazar} />
+
+      <section aria-labelledby="pps" className="placa mt-4 p-5 md:p-7">
+        <h2 id="pps" className="text-sub font-bold">
           Requisito para PPS y PI{conPlan.cumple && (hoy.cumple ? ': ya lo cumplís' : ': lo cumplís con este plan')}
         </h2>
-        <div className="mt-3 grid gap-x-10 gap-y-4 md:grid-cols-2">
+        <div className="mt-5 grid gap-x-12 gap-y-7 md:grid-cols-2">
           <MetaPps
             nombre="Cursadas aprobadas"
-            color="bg-cursada"
             hoy={hoy.cursadas}
             plan={conPlan.cursadas}
             minimo={REGLA_PPS_PI.minimoCursadasAprobadas}
@@ -205,7 +212,6 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
           />
           <MetaPps
             nombre="Finales aprobados"
-            color="bg-final"
             hoy={hoy.finales}
             plan={conPlan.finales}
             minimo={REGLA_PPS_PI.minimoFinalesAprobados}
@@ -213,7 +219,7 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
           />
         </div>
         {periodoPps && (
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-linea pt-3">
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-linea-suave pt-5">
             <p>Con este plan podés cursar PPS y PI desde {nombrePeriodo(periodoPps)}.</p>
             <button type="button" className="boton" onClick={() => ubicarPps(periodoPps)}>
               <Plus size={16} aria-hidden /> Agregarla al plan de cursadas
@@ -222,35 +228,34 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
         )}
       </section>
 
-      <div className="mt-4">
-        <Estimacion datos={datos} sim={sim} reemplazar={reemplazar} />
-      </div>
-
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[24rem_1fr]">
-        <section aria-labelledby="pendientes">
+      <div className="mt-12 grid items-start gap-x-10 gap-y-12 lg:grid-cols-[23rem_1fr]">
+        <section
+          aria-labelledby="pendientes"
+          className="lg:sticky lg:top-26 lg:-mr-3 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:pt-4 lg:pr-3 lg:pb-6"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="pendientes" className="font-cond text-xl font-semibold">
+            <h2 id="pendientes" className="text-sub font-bold">
               Finales pendientes ({lista.length})
             </h2>
-            <label className="flex min-h-9 items-center gap-2 text-sm">
+            <label className="flex min-h-11 items-center gap-2.5 text-chico">
               <input type="checkbox" checked={futuras} onChange={(e) => setFuturas(e.target.checked)} />
               Incluir futuras
             </label>
           </div>
-          <p className="mt-1 text-sm text-suave">
+          <p className="mt-1 text-chico text-papel">
             Ordenados por impacto: cuántas materias dependen de esta. Para rendir un final necesitás los finales de sus
             correlativas.
           </p>
           {promociones.length > 0 && (
-            <div className="mt-3 rounded-md border border-espera/60 bg-[#2b3a2c] px-3 py-2.5">
-              <h3 className="font-cond text-[1.0625rem] font-semibold text-espera">
-                Promociones en espera ({promociones.length})
+            <div className="mt-4 rounded-interior border border-dashed border-linea-fuerte bg-noche px-4 py-3.5">
+              <h3 className="flex items-center gap-2 font-semibold">
+                <ASPECTO_ESPERA.Icono size={16} aria-hidden /> Promociones en espera ({promociones.length})
               </h3>
-              <ul className="mt-1 space-y-1.5 text-sm">
+              <ul className="mt-2 space-y-2 text-chico">
                 {promociones.map((id) => (
                   <li key={id}>
-                    <span className="font-semibold">{nombreMateria(id)}</span>
-                    <span className="block text-suave">
+                    <span className="font-medium text-crema">{nombreMateria(id)}</span>
+                    <span className="block text-ceniza">
                       Espera el final de {finalesQueFaltan(id, estados).map(nombreMateria).join(', ')}.
                     </span>
                   </li>
@@ -259,12 +264,12 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
             </div>
           )}
           {lista.length === 0 && (
-            <p className="mt-4 rounded-md border border-dashed border-linea p-4 text-suave">
+            <p className="mt-4 rounded-interior border border-dashed border-linea-fuerte p-4 text-chico text-papel">
               No hay finales pendientes. Marcá cursadas aprobadas en el mapa, o incluí las futuras para planificar las que
               estás cursando.
             </p>
           )}
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-4 space-y-2.5">
             {lista.map((id) => {
               const impacto = getImpacto(id);
               const turno = turnosFinales.find((t) => t.materias.includes(id));
@@ -274,25 +279,25 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
                   key={id}
                   draggable
                   onDragStart={(e) => e.dataTransfer.setData(TIPO_ARRASTRE, id)}
-                  className={`cursor-grab rounded-md border px-3 py-2.5 ${
-                    esFutura(id) ? 'border-dashed border-linea bg-fondo' : 'border-linea bg-panel'
+                  className={`cursor-grab rounded-interior border px-4 pt-3 pb-3.5 active:cursor-grabbing ${
+                    esFutura(id) ? 'border-dashed border-linea-fuerte bg-noche' : 'border-linea-suave bg-placa'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-cond text-[1.0625rem] leading-tight font-semibold text-balance">{nombreMateria(id)}</p>
+                    <p className="leading-[1.2] font-semibold tracking-[-0.015em] text-balance text-crema">{nombreMateria(id)}</p>
                     {esFutura(id) && (
-                      <span className="flex shrink-0 items-center gap-1 text-sm text-cursando">
+                      <span className="flex shrink-0 items-center gap-1.5 text-rotulo text-ceniza">
                         <Icono size={14} aria-hidden /> Futura
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-sm text-suave">
+                  <p className="mt-0.5 text-rotulo text-ceniza">
                     Destraba {impacto.totalDestrabadas} {impacto.totalDestrabadas === 1 ? 'materia' : 'materias'}. Finales
                     que habilita: {impacto.finalesDependientesDirectos}.
                   </p>
                   <select
                     aria-label={`Turno para ${nombreMateria(id)}`}
-                    className="campo mt-2 w-full max-md:min-h-11"
+                    className="campo mt-3 w-full"
                     value={turno?.id ?? ''}
                     onChange={(e) => {
                       const destino = turnosFinales.find((t) => t.id === e.target.value);
@@ -317,17 +322,17 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
           </ul>
         </section>
 
-        <section aria-labelledby="turnos">
-          <h2 id="turnos" className="font-cond text-xl font-semibold">
+        <section aria-labelledby="turnos" className="lg:pt-4">
+          <h2 id="turnos" className="text-sub font-bold">
             Turnos de finales
           </h2>
-          <p className="mt-1 max-w-prose text-sm text-suave">
+          <p className="mt-2 max-w-[68ch] text-chico text-papel">
             La sugerencia rinde primero los finales de los que dependen más materias, respeta tu máximo y crea los turnos
             que falten. No mira la dificultad ni cuánto te lleva preparar cada uno.
           </p>
-          <div className="mt-2 flex flex-wrap items-end gap-1.5">
-            <label className="text-sm text-suave">
-              <span className="mb-1 block">Máximo por turno</span>
+          <div className="mt-5 flex flex-wrap items-end gap-2">
+            <label className="text-rotulo text-ceniza">
+              <span className="mb-1.5 block">Máximo por turno</span>
               <select className="campo w-full" value={maximo} onChange={(e) => {
                   const maxFinales = Number(e.target.value);
                   cambiar((d) => ({ ...d, maxFinales }));
@@ -359,8 +364,8 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
               <Plus size={16} aria-hidden /> Agregar turno
             </button>
           </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(19rem,1fr))]">
-            {turnos.map((t) => {
+          <div className="mt-6 grid gap-4 sm:grid-cols-[repeat(auto-fill,minmax(20rem,1fr))]">
+            {turnos.map((t, orden) => {
               const r = sim.porTurno[t.id]!;
               const invalidos = new Map(r.finalesInvalidos.map((x) => [x.id, x.motivos]));
               const antes = avancePps(r.estadosAntes);
@@ -393,16 +398,21 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
                     const id = e.dataTransfer.getData(TIPO_ARRASTRE);
                     if (id && !t.materias.includes(id)) asignar(id, t);
                   }}
-                  className={`flex flex-col rounded-lg border bg-panel ${sobre === t.id ? 'border-texto' : 'border-linea'}`}
+                  className={`relative flex flex-col overflow-hidden rounded-tarjeta border bg-placa transition-[border-color,box-shadow] duration-200 ${sobre === t.id ? 'encendida' : 'border-linea-suave'}`}
                 >
-                  <header className="p-3 pb-0">
+                  <span
+                    aria-hidden
+                    className="tramo absolute inset-x-0 top-0 h-[3px]"
+                    style={vars({ '--total': turnos.length, '--lugar': orden / Math.max(1, turnos.length - 1) })}
+                  />
+                  <header className="px-3 pt-4">
                     <div className="flex gap-1">
                       <input
                         aria-label="Nombre del turno"
                         value={t.nombre}
                         maxLength={60}
                         onChange={(e) => editar(t.id, { nombre: e.target.value })}
-                        className="min-w-0 grow rounded-md border border-transparent bg-transparent font-cond text-xl font-semibold hover:border-linea"
+                        className="min-w-0 grow rounded-campo border border-transparent bg-transparent px-1.5 text-[1.375rem] font-bold tracking-[-0.03em] text-crema transition-colors duration-200 hover:border-linea"
                       />
                       <button
                         type="button"
@@ -422,10 +432,10 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
                         <Trash2 size={16} aria-hidden />
                       </button>
                     </div>
-                    <label className="mt-1 flex items-center gap-2 text-sm text-suave">
+                    <label className="mt-2 flex items-center gap-2.5 pl-1.5 text-rotulo whitespace-nowrap text-ceniza">
                       Antes de
                       <select
-                        className="campo grow"
+                        className="campo min-w-0 grow"
                         value={clavePeriodo(t.antesDe)}
                         onChange={(e) => {
                           const p = opciones.get(e.target.value);
@@ -443,7 +453,7 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
 
                   <ul className="space-y-2 p-3">
                     {t.materias.length === 0 && (
-                      <li className="rounded-md border border-dashed border-linea px-3 py-4 text-sm text-suave">
+                      <li className="rounded-interior border border-dashed border-linea-fuerte px-4 py-5 text-chico text-papel">
                         Arrastrá un final hasta acá o elegí este turno en la lista.
                       </li>
                     )}
@@ -455,21 +465,19 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
                           key={id}
                           draggable
                           onDragStart={(e) => e.dataTransfer.setData(TIPO_ARRASTRE, id)}
-                          className={`flex cursor-grab items-start rounded-md border py-1.5 pl-2.5 ${
+                          className={`flex cursor-grab items-start rounded-interior border py-2 pr-1 pl-3 active:cursor-grabbing ${
                             motivos
-                              ? 'border-error bg-[#472b38]'
+                              ? 'border-terracota bg-campo'
                               : futura
-                                ? 'border-dashed border-cursando/70 bg-fondo'
-                                : 'border-linea bg-alto'
+                                ? 'border-dashed border-linea-fuerte bg-noche'
+                                : 'border-linea-suave bg-campo'
                           }`}
                         >
                           <div className="min-w-0 grow self-center">
-                            <p className="font-cond text-[1.0625rem] leading-tight font-semibold text-balance">{nombreMateria(id)}</p>
-                            {futura && <p className="text-[0.8125rem] text-cursando">{futura}</p>}
+                            <p className="leading-[1.2] font-semibold tracking-[-0.015em] text-balance text-crema">{nombreMateria(id)}</p>
+                            {futura && <p className="mt-0.5 text-rotulo text-ceniza">{futura}</p>}
                             {motivos && (
-                              <p className="mt-1 flex gap-1.5 text-sm font-medium text-error">
-                                <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden /> {motivos.join('. ')}
-                              </p>
+                              <Alerta className="mt-1.5 text-rotulo">{motivos.join('. ')}</Alerta>
                             )}
                           </div>
                           <button
@@ -485,43 +493,47 @@ export function PlanificadorFinales({ datos, cambiar, reemplazar, avisar, pregun
                     })}
                   </ul>
 
-                  <div className="mt-auto space-y-1.5 border-t border-linea p-3 text-sm">
+                  <div className="mt-auto space-y-2 border-t border-linea-suave px-4 py-3.5 text-rotulo">
                     <p>
                       Finales para PPS y PI:{' '}
-                      <strong className="font-semibold tabular-nums">
+                      <strong className="font-semibold text-crema tabular-nums">
                         {pct(antes.porcentajeFinales)}
                         {despues.finales !== antes.finales && ` a ${pct(despues.porcentajeFinales)}`}
                       </strong>{' '}
-                      <span className="text-suave">(mínimo 70%)</span>
+                      <span className="text-ceniza">(mínimo 70%)</span>
                     </p>
                     {acreditadas.length > 0 && (
-                      <p className="font-medium text-espera">
+                      <p className="font-medium text-crema">
                         Se acreditan las promociones: {acreditadas.map(nombreMateria).join(', ')}.
                       </p>
                     )}
-                    <p className={rendibles.length ? 'font-medium text-destraba' : 'text-suave'}>
+                    <p className={rendibles.length ? 'font-medium text-crema' : 'text-ceniza'}>
+                      {rendibles.length > 0 && <Punto tipo="destraba" />}
                       {rendibles.length
                         ? `Después podés rendir: ${rendibles.map(nombreMateria).join(', ')}.`
                         : 'No habilita otros finales de materias ya cursadas.'}
                     </p>
                     {nuevas.length > 0 && (
-                      <p className="font-medium text-destraba">
+                      <p className="font-medium text-crema">
+                        <Punto tipo="destraba" />
                         Destraba la cursada de: {nuevas.map(nombreMateria).join(', ')}.
                       </p>
                     )}
                     <details>
-                      <summary className="text-suave">
+                      <summary className="rounded-campo py-1 text-ceniza">
                         Podés cursar en {nombrePeriodo(t.antesDe)}: {cursables.length}
                       </summary>
-                      <p className="mt-1 text-suave">{cursables.map(nombreMateria).join(', ') || 'Ninguna.'}</p>
+                      <p className="mt-1 text-ceniza">{cursables.map(nombreMateria).join(', ') || 'Ninguna.'}</p>
                     </details>
                   </div>
                 </article>
               );
             })}
           </div>
-          {turnos.length === 0 && <p className="mt-2 text-suave">Agregá un turno para empezar a repartir finales.</p>}
+          {turnos.length === 0 && <p className="mt-2 text-ceniza">Agregá un turno para empezar a repartir finales.</p>}
         </section>
+      </div>
+      </div>
       </div>
     </>
   );

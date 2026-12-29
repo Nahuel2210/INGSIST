@@ -19,19 +19,22 @@ export function Dialogo({ pregunta, cerrar }: { pregunta: Pregunta | null; cerra
       ref={ref}
       onClose={cerrar}
       aria-labelledby="dialogo-titulo"
-      className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-lg border border-linea bg-panel p-5 text-texto"
+      aria-describedby="dialogo-texto"
+      className="flota m-auto w-[min(28rem,calc(100vw-2rem))] rounded-formulario border border-linea bg-placa p-6 text-papel"
     >
-      <h2 id="dialogo-titulo" className="font-cond text-xl font-semibold">
+      <h2 id="dialogo-titulo" className="text-sub font-bold text-balance">
         {pregunta?.titulo}
       </h2>
-      <p className="mt-2 text-suave">{pregunta?.texto}</p>
-      <div className="mt-5 flex justify-end gap-2">
+      <p id="dialogo-texto" className="mt-2.5 text-papel">
+        {pregunta?.texto}
+      </p>
+      <div className="mt-6 flex flex-wrap justify-end gap-2">
         <button type="button" className="boton" onClick={cerrar}>
           Cancelar
         </button>
         <button
           type="button"
-          className="boton border-error! bg-error! font-semibold text-fondo hover:brightness-110"
+          className="boton boton-peligro"
           onClick={() => {
             pregunta?.alConfirmar();
             cerrar();

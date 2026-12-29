@@ -29,6 +29,21 @@ El encabezado, siempre visible, muestra cursadas y finales sobre 38 (Ingeniería
 - **PPS y PI:** cuando el plan cumple el requisito, se ofrece agregarla al primer cuatrimestre posible.
 - **Cuándo terminás con este plan:** última cursada y último final, para Ingeniería y AUDeS. Si falta ubicar algo, muestra una fecha **estimada** y dice qué falta: completa el plan con los máximos elegidos, sin guardarlo. **Completar plan** aplica ese mismo resultado. No incluye horas electivas.
 
+## Versión 0.3: Cumbre, con la estética de INNA
+
+Nombre de la app: **Cumbre**. Fuente del estilo: carpeta `estilo/` del repo `estilo-inna`. Solo cambia la interfaz: reglas, datos guardados y formato de exportación siguen iguales.
+
+- **Idea:** cámara térmica. Frío es reposo; el ámbar queda para lo que se puede hacer ahora, la selección y la acción principal de cada vista.
+- **Tarjetas:** solo se encienden las que dicen "Podés cursarla" o "Podés rendir". Los estados se distinguen por ícono, texto y borde. Los aprobados quedan en crema.
+- **Relaciones:** requisitos en lila, lo que destraba en ámbar. Directas con línea llena, indirectas con línea cortada.
+- **Errores:** borde o ícono terracota y texto crema. Terracota, lila y violeta no se usan en textos.
+- **Escala de calor:** las barras muestran más calor cuanto más avance. Los cuatrimestres y los turnos llevan una línea que va de violeta a ámbar.
+- **Fondos:** corriente en Mapa, reflejo en Cursadas, picos en Finales, isotermas en la bienvenida y remolino en el pie.
+- **Letra:** Space Grotesk, servida con la app.
+- **Celular:** navegación abajo, botones de 44 px y filtros en una fila.
+- **Mi progreso:** menú con exportar, importar y reiniciar.
+- **Contraste:** mínimo 4,5 a 1 en textos, medido sobre capturas.
+
 ## Motor de reglas (`src/utils/correlativas.ts`)
 
 Funciones puras. Régimen: RCA 392/22, rectificada por RCA 074/25 y RCA 318/25.

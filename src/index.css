@@ -1,36 +1,115 @@
 @import 'tailwindcss';
 
+/*
+ * Estilo de INNA, "la cámara térmica". Valores de estilo/tokens/tokens.css.
+ * Frío es reposo; caliente es acción, selección o novedad.
+ */
 @theme {
-  --font-sans: 'Barlow', system-ui, sans-serif;
-  --font-cond: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
+  --font-sans: 'Space Grotesk Variable', 'Space Grotesk', Arial, sans-serif;
 
-  --color-fondo: #101b30;
-  --color-panel: #1a2842;
-  --color-alto: #263858;
-  --color-linea: #42557c;
-  --color-texto: #f3f6fc;
-  --color-suave: #b3c0dc;
+  --color-granito: #222a35;
+  --color-noche: #191f29;
+  --color-placa: #242b37;
+  --color-campo: #303746;
 
-  /* Estados de una materia */
-  --color-pendiente: #9aa8c4;
-  --color-cursando: #6bb5ff;
-  --color-cursada: #ffc04d;
-  --color-espera: #cbe36a;
-  --color-final: #52d9a0;
+  --color-violeta: #733f67;
+  --color-lila: #9485aa;
+  --color-terracota: #e86649;
+  --color-naranja: #ffb653;
+  --color-ambar: #ffcd86;
 
-  /* Relaciones entre materias */
-  --color-requisito: #ff93b8;
-  --color-destraba: #bda3ff;
-  --color-error: #ff8676;
+  --color-crema: #ffe5b7;
+  --color-papel: #f8f1e6;
+  --color-ceniza: #c4b9bd;
+
+  --color-linea: rgb(255 229 183 / 0.25);
+  --color-linea-suave: rgb(255 229 183 / 0.16);
+  --color-linea-fuerte: rgb(255 229 183 / 0.56);
+
+  --text-rotulo: 0.875rem;
+  --text-rotulo--line-height: 1.4;
+  --text-chico: 0.9375rem;
+  --text-chico--line-height: 1.45;
+  --text-sub: clamp(1.375rem, 1.2rem + 0.6vw, 1.625rem);
+  --text-sub--line-height: 1.15;
+  --text-sub--letter-spacing: -0.03em;
+  --text-titulo: clamp(2.375rem, 1.5rem + 3.9vw, 4.25rem);
+  --text-titulo--line-height: 1.04;
+  --text-titulo--letter-spacing: -0.045em;
+
+  --radius-campo: 8px;
+  --radius-interior: 12px;
+  --radius-tarjeta: 18px;
+  --radius-formulario: 22px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --animate-entra: entra 220ms var(--ease-out);
+  --animate-enfria: enfria 900ms var(--ease-out);
+
+  @keyframes entra {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes enfria {
+    from {
+      color: var(--color-naranja);
+    }
+  }
+}
+
+:root {
+  --margen: clamp(16px, 3.2vw, 64px);
+  --barra: 4rem; /* navegación inferior del celular */
+  --borde-seguro: env(safe-area-inset-bottom, 0px);
+  --escala: linear-gradient(
+    90deg,
+    var(--color-violeta),
+    var(--color-terracota) 45%,
+    var(--color-naranja) 78%,
+    var(--color-ambar)
+  );
+  --grano: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* Desplazamiento lateral hasta el borde de la pantalla */
+@utility corredor {
+  margin-inline: calc(var(--margen) * -1);
+  padding-inline: var(--margen);
+  scroll-padding-inline: var(--margen);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
 @layer base {
   html {
     color-scheme: dark;
-    scrollbar-color: var(--color-linea) transparent;
+    background-color: var(--color-noche);
+    scrollbar-color: var(--color-campo) transparent;
+    scroll-padding-top: 8rem;
   }
   body {
-    @apply bg-fondo font-sans text-texto antialiased;
+    @apply relative font-sans text-papel antialiased;
+    font-synthesis: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* El resto de la página no queda liso: frío, con un resto de violeta y grano. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100lvh;
+    z-index: -2;
+    background:
+      var(--grano), radial-gradient(60rem 44rem at 104% 78%, rgb(115 63 103 / 0.34), transparent),
+      radial-gradient(52rem 40rem at -8% 30%, rgb(115 63 103 / 0.2), transparent), var(--color-noche);
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-crema;
   }
   button,
   select,
@@ -43,34 +122,271 @@
     cursor: not-allowed;
   }
   :focus-visible {
-    outline: 2px solid var(--color-texto);
-    outline-offset: 2px;
+    outline: 2px solid var(--color-ambar);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--color-ambar);
+    color: var(--color-granito);
   }
   input[type='checkbox'] {
-    accent-color: var(--color-final);
-    width: 1.05rem;
-    height: 1.05rem;
+    appearance: none;
+    width: 1.25rem;
+    height: 1.25rem;
     flex-shrink: 0;
+    border: 1px solid var(--color-linea-fuerte);
+    border-radius: 5px;
+    background-color: var(--color-campo);
+    transition:
+      border-color 200ms var(--ease-out),
+      background-color 200ms var(--ease-out);
+  }
+  input[type='checkbox']:checked {
+    border-color: var(--color-ambar);
+    background: var(--color-ambar)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23222a35' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-6.5'/%3E%3C/svg%3E")
+      center / 0.95rem no-repeat;
+  }
+  option,
+  optgroup {
+    background: var(--color-placa);
+    color: var(--color-papel);
   }
   dialog::backdrop {
-    background: rgb(6 11 22 / 0.72);
+    background: rgb(15 18 25 / 0.76);
   }
 }
 
 @layer components {
-  .boton {
-    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-linea bg-panel px-3 text-sm font-medium hover:bg-alto disabled:opacity-50;
+  .contenedor {
+    width: 100%;
+    max-width: calc(1560px + 2 * var(--margen));
+    margin-inline: auto;
+    padding-inline: var(--margen);
   }
-  .campo {
-    @apply min-h-9 rounded-md border border-linea bg-fondo px-2 text-sm text-texto disabled:opacity-60;
+
+  /* ---------- Fondo térmico: uno por vista, con velo de noche y grano ---------- */
+  .fondo {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 46rem;
+    z-index: -1;
+    background-size: cover;
+    background-repeat: no-repeat;
+    /* Se funde con el granito de la página: ningún fondo termina en una línea. */
+    mask-image: linear-gradient(180deg, #000 38%, rgb(0 0 0 / 0.62) 62%, rgb(0 0 0 / 0.2) 84%, transparent);
+  }
+  .fondo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      var(--grano), linear-gradient(90deg, rgb(25 31 41 / 0.95), rgb(25 31 41 / 0.76) 42%, rgb(25 31 41 / 0.12) 84%);
+  }
+  .fondo-mapa {
+    background-image: url('./assets/fondos/corriente.webp');
+    background-position: 70% 0;
+  }
+  .fondo-cursadas {
+    background-image: url('./assets/fondos/reflejo.webp');
+    background-position: 100% 30%;
+  }
+  .fondo-finales {
+    background-image: url('./assets/fondos/picos.webp');
+    /* Las llamas se apoyan en el borde: el fundido termina justo donde termina la imagen. */
+    height: 35rem;
+    background-position: 100% 0;
+    background-size: auto 100%;
+  }
+  .fondo-pie {
+    inset: auto 0 0;
+    height: 100%;
+    background-image: url('./assets/fondos/remolino.webp');
+    background-position: 0 40%;
+    transform: scaleX(-1);
+    mask-image: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.5) 7rem, #000 14rem);
+  }
+  .fondo-pie::after {
+    background-image:
+      var(--grano), linear-gradient(270deg, rgb(25 31 41 / 0.95), rgb(25 31 41 / 0.82) 45%, rgb(25 31 41 / 0.5));
+  }
+  @media (width < 48rem) {
+    .fondo {
+      height: 40rem;
+    }
+    .fondo::after {
+      background-image: var(--grano), linear-gradient(180deg, rgb(25 31 41 / 0.62), rgb(25 31 41 / 0.8) 50%);
+    }
+    .fondo-finales {
+      height: 30rem;
+    }
+    .fondo-pie {
+      height: 100%;
+    }
+    .fondo-pie::after {
+      background-image: var(--grano), linear-gradient(180deg, rgb(25 31 41 / 0.72), rgb(25 31 41 / 0.88) 55%);
+    }
+  }
+
+  /* ---------- Superficies ---------- */
+  .placa {
+    @apply rounded-tarjeta border border-linea-suave bg-placa;
+  }
+  .pieza {
+    @apply rounded-interior border border-linea-suave bg-campo;
+  }
+
+  /* Lo que se puede hacer ahora irradia calor. El borde es violeta y el centro, lo más caliente. */
+  .encendida {
+    border-color: var(--color-ambar);
+    background-image: radial-gradient(
+      130% 95% at 100% 108%,
+      rgb(232 102 73 / 0.5),
+      rgb(150 76 91 / 0.36) 34%,
+      rgb(115 63 103 / 0.24) 58%,
+      transparent 82%
+    );
+    box-shadow: 0 0 18px 1px rgb(232 102 73 / 0.24);
+  }
+  .tibia {
+    background-image: radial-gradient(130% 95% at 100% 108%, rgb(115 63 103 / 0.62), transparent 78%);
+  }
+
+  /* ---------- Lo que se toca ---------- */
+  .boton {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-linea-fuerte px-4.5 py-1.5 text-chico leading-tight font-medium text-crema;
+    background-color: rgb(25 31 41 / 0.5);
+  }
+  .boton,
+  .icono,
+  .estado {
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 200ms var(--ease-out),
+      border-color 200ms var(--ease-out),
+      color 200ms var(--ease-out),
+      box-shadow 200ms var(--ease-out);
+  }
+  .boton:active:not(:disabled),
+  .icono:active:not(:disabled),
+  .estado:active {
+    transform: scale(0.97);
+  }
+  .boton:disabled {
+    @apply border-linea text-ceniza opacity-60;
+  }
+  .boton[aria-pressed='true'],
+  .boton[aria-expanded='true'] {
+    border-color: var(--color-ambar);
+    color: var(--color-ambar);
+    background-color: rgb(115 63 103 / 0.42);
+  }
+  .boton-sol {
+    @apply min-h-12 border-ambar bg-ambar px-5.5 font-semibold text-granito;
+  }
+  .boton-peligro {
+    border-color: var(--color-terracota);
+    background-image: radial-gradient(120% 120% at 50% 120%, rgb(232 102 73 / 0.42), transparent 75%);
   }
   .icono {
-    @apply inline-flex size-9 shrink-0 items-center justify-center rounded-md text-suave hover:bg-alto hover:text-texto;
+    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ceniza md:size-9;
+  }
+  .estado {
+    @apply flex min-h-11 w-full items-center gap-2 rounded-full border px-3 text-left text-rotulo font-medium md:min-h-8.5;
+  }
+  .campo {
+    @apply min-h-11 rounded-campo border border-linea bg-campo pr-9 pl-3 text-chico text-crema disabled:text-ceniza;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23ffe5b7' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-position: right 0.7rem center;
+    background-repeat: no-repeat;
+    text-overflow: ellipsis;
+    transition:
+      border-color 200ms var(--ease-out),
+      box-shadow 200ms var(--ease-out);
+  }
+  .campo:focus-visible {
+    outline: none;
+    border-color: var(--color-ambar);
+    box-shadow:
+      0 0 0 1px var(--color-ambar),
+      0 0 26px rgb(232 102 73 / 0.55);
+  }
+  .enlace {
+    @apply font-medium text-crema underline decoration-ambar decoration-1 underline-offset-[0.4em];
+    transition: color 200ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .boton:hover:not(:disabled) {
+      border-color: var(--color-ambar);
+      color: var(--color-ambar);
+    }
+    .boton-sol:hover:not(:disabled) {
+      border-color: var(--color-naranja);
+      background-color: var(--color-naranja);
+      color: var(--color-granito);
+      box-shadow: 0 0 34px 2px rgb(255 182 83 / 0.42);
+    }
+    .icono:hover:not(:disabled) {
+      background-color: rgb(255 229 183 / 0.1);
+      color: var(--color-crema);
+    }
+    .estado:hover {
+      border-color: var(--color-ambar);
+      color: var(--color-ambar);
+    }
+    .campo:hover:not(:disabled) {
+      border-color: var(--color-linea-fuerte);
+    }
+    .enlace:hover {
+      color: var(--color-naranja);
+    }
+  }
+
+  /* ---------- Escala de calor ---------- */
+  /* La barra muestra el tramo de la escala que corresponde: cuanto más avance, más calor. */
+  .calor {
+    background: var(--escala);
+    clip-path: inset(0 calc(100% - var(--valor) * 100%) 0 0 round 99px);
+    transition: clip-path 240ms var(--ease-out);
+  }
+  /* Tramo que le toca a cada cuatrimestre, así la línea de tiempo se lee como un solo degradado. */
+  .tramo {
+    background-image: var(--escala);
+    background-size: calc(var(--total) * 100%) 100%;
+    background-position: calc(var(--lugar) * 100%) 0;
+  }
+
+  .sin-barra {
+    scrollbar-width: none;
+  }
+
+  /* ---------- Lo que flota ---------- */
+  .flota {
+    box-shadow: 0 24px 60px rgb(10 13 19 / 0.5);
+  }
+  .menu {
+    position: fixed;
+    inset: 4.25rem max(var(--margen), calc((100vw - 1560px) / 2)) auto auto;
+    margin: 0;
+  }
+  .menu:popover-open,
+  dialog[open] {
+    animation: entra 220ms var(--ease-out);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
+  *,
+  *::before,
+  *::after {
+    transition-property: color, background-color, border-color !important;
+    animation: none !important;
+  }
+  .boton:active,
+  .icono:active,
+  .estado:active {
+    transform: none !important;
   }
 }

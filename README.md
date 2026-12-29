@@ -1,22 +1,26 @@
-# INGSIST
+# Cumbre
 
-Planificador personal de cursadas y finales de Ingeniería de Sistemas (Plan 2023, UNICEN). Todo se guarda en tu navegador.
+Plan de carrera de Ingeniería de Sistemas (Plan 2023, UNICEN): qué podés cursar o rendir ahora y cuándo terminarías. Todo se guarda en tu navegador.
+
+Hecho por [INNA](https://www.inna.com.ar), estudio digital de Tandil. El logo y los fondos son de INNA.
 
 App publicada: https://ingsist.vercel.app
 
 ## Uso
 
-1. En **Mapa y Mi Estado**, tocá la franja inferior de cada materia para pasar de pendiente a cursando, cursada aprobada y final aprobado. Tocá la materia para ver qué pide y qué destraba.
-2. En **Planificador de Cursadas**, repartí materias por cuatrimestre o usá **Sugerir plan automático**. Ahí ves cuándo terminarías.
-3. En **Planificador de Finales**, asigná finales a turnos, o usá **Sugerir finales**, y mirá cuánto te falta para PPS y PI.
+1. En **Mapa**, tocá el estado de cada materia para pasar de pendiente a cursando, cursada aprobada y final aprobado. Tocá la materia para ver qué pide y qué destraba.
+2. En **Cursadas**, repartí materias por cuatrimestre o usá **Sugerir plan automático**. Ahí ves cuándo terminarías.
+3. En **Finales**, asigná finales a turnos, o usá **Sugerir finales**, y mirá cuánto te falta para PPS y PI.
 
-El progreso queda en el navegador donde lo cargaste. Para pasarlo a otro dispositivo, o guardar una copia, usá **Exportar JSON** e **Importar JSON**.
+El progreso queda en el navegador donde lo cargaste. Para pasarlo a otro dispositivo, o guardar una copia, usá **Mi progreso > Exportar JSON** e **Importar JSON**.
 
 No es una herramienta oficial de la UNICEN.
 
 ## Versiones
 
-- `main`: versión 0.2, la que está publicada.
+- `main`: la versión publicada.
+- `estilo-inna`: versión 0.3, con la estética de INNA.
+- `v0.2`: última versión con el diseño anterior.
 - `v0.1`: primera versión.
 
 ## Desarrollo

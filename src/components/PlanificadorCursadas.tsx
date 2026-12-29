@@ -1,4 +1,4 @@
-import { Info, Plus, RotateCcw, Sparkles, TriangleAlert, X } from 'lucide-react';
+import { Info, Plus, RotateCcw, Sparkles, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { MATERIAS_POR_ID } from '../data/plan2023';
 import type { Cambiar } from '../hooks/useProgreso';
@@ -9,6 +9,7 @@ import { MAXIMO_PERIODOS, cambiarInicio, clavePeriodo, nombrePeriodo, siguienteP
 import { CriterioSugerencia, SinUbicar } from './InfoPlan';
 import type { Pregunta } from './Dialogo';
 import { Estimacion } from './Estimacion';
+import { Alerta, Portada, Punto, vars } from './Piezas';
 
 const TIPO_ARRASTRE = 'application/x-ingsist-cursada';
 
@@ -33,7 +34,7 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
   const [sobre, setSobre] = useState<string | null>(null);
   const sim = useMemo(() => simular(datos), [datos]);
   const planificadas = new Set(Object.values(datos.planCursadas).flat());
-  const cursando = Object.values(datos.estados).filter((e) => e === 'cursando').length;
+  const cursando = Object.entries(datos.estados).filter(([id, e]) => e === 'cursando' && !planificadas.has(id)).length;
   const sinUbicar = Object.keys(MATERIAS_POR_ID).filter(
     (id) => !tieneCursada(datos.estados[id]) && !planificadas.has(id),
   );
@@ -98,9 +99,33 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
 
   return (
     <>
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+      <Portada titulo="Qué cursás y cuándo">
+        Repartí las materias por cuatrimestre. Solo te ofrecemos las que podés cursar en cada momento.
+      </Portada>
+
+      <div>
+      <div className="contenedor pb-12">
+      <Estimacion datos={datos} sim={sim} reemplazar={reemplazar} />
+
+      <div className="mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-1">
+        <h2 className="text-sub font-bold">Tus cuatrimestres</h2>
+        {sinUbicar.length === 0 ? (
+          <p className="text-chico text-papel">Todas las materias están aprobadas o en el plan.</p>
+        ) : (
+          <button
+            type="button"
+            className="enlace min-h-11 text-left text-chico"
+            aria-expanded={panel === 'faltan'}
+            aria-controls="info-plan"
+            onClick={() => alternar('faltan')}
+          >
+            {sinUbicar.length === 1 ? 'Queda 1 materia' : `Quedan ${sinUbicar.length} materias`} sin ubicar: ver por qué
+          </button>
+        )}
+      </div>
+      <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-4">
         <fieldset className="flex items-center gap-1.5">
-          <legend className="mb-1 text-sm text-suave">Cuatrimestre de inicio</legend>
+          <legend className="mb-1.5 text-rotulo text-ceniza">Cuatrimestre de inicio</legend>
           <select
             aria-label="Cuatrimestre"
             className="campo"
@@ -121,9 +146,9 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
             ))}
           </select>
         </fieldset>
-        <div className="flex flex-wrap items-end gap-1.5">
-          <label className="shrink-0 text-sm text-suave">
-            <span className="mb-1 block">Máximo por cuatrimestre</span>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="shrink-0 text-rotulo text-ceniza">
+            <span className="mb-1.5 block">Máximo por cuatrimestre</span>
             <select className="campo w-full" value={maximo} onChange={(e) => {
                 const maxCursadas = Number(e.target.value);
                 cambiar((d) => ({ ...d, maxCursadas }));
@@ -161,19 +186,6 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
             <RotateCcw size={16} className="shrink-0" aria-hidden /> Resetear plan
           </button>
         </div>
-        {sinUbicar.length === 0 ? (
-          <p className="text-sm text-suave sm:ml-auto">Todas las materias están aprobadas o en el plan.</p>
-        ) : (
-          <button
-            type="button"
-            className="min-h-9 text-left text-sm underline underline-offset-3 sm:ml-auto"
-            aria-expanded={panel === 'faltan'}
-            aria-controls="info-plan"
-            onClick={() => alternar('faltan')}
-          >
-            {sinUbicar.length === 1 ? 'Queda 1 materia' : `Quedan ${sinUbicar.length} materias`} sin ubicar: ver por qué
-          </button>
-        )}
       </div>
 
       <div id="info-plan">
@@ -183,18 +195,14 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
         )}
       </div>
 
-      <div className="mt-4">
-        <Estimacion datos={datos} sim={sim} reemplazar={reemplazar} />
-      </div>
-
       {cursando > 0 && (
-        <p className="mt-4 border-l-4 border-cursando bg-panel px-3 py-2 text-[0.9375rem]">
+        <p className="mt-5 rounded-interior border border-lila bg-placa px-4 py-3 text-chico">
           Tenés {cursando} {cursando === 1 ? 'materia' : 'materias'} en “Cursando”. No cuentan como requisito hasta que
           las marques con cursada aprobada o las agregues a un cuatrimestre del plan.
         </p>
       )}
 
-      <div className="mt-5 flex gap-3 pb-4 max-md:flex-col md:-mx-5 md:snap-x md:scroll-px-5 md:overflow-x-auto md:px-5">
+      <div className="mt-6 flex gap-4 max-md:flex-col md:corredor md:snap-x md:pb-4">
         {datos.periodos.map((periodo, i) => {
           const clave = clavePeriodo(periodo);
           const r = sim.porPeriodo[clave]!;
@@ -218,14 +226,19 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
                 const id = e.dataTransfer.getData(TIPO_ARRASTRE);
                 if (id && !ids.includes(id)) ubicar(id, periodo);
               }}
-              className={`flex shrink-0 snap-start flex-col rounded-lg border bg-panel md:w-72 ${
-                sobre === clave ? 'border-texto' : 'border-linea'
+              className={`relative flex shrink-0 snap-start flex-col overflow-hidden rounded-tarjeta border bg-placa transition-[border-color,box-shadow] duration-200 md:w-76 ${
+                sobre === clave ? 'encendida' : 'border-linea-suave'
               }`}
             >
-              <header className="flex items-start justify-between gap-2 px-3 pt-3">
+              <span
+                aria-hidden
+                className="tramo absolute inset-x-0 top-0 h-[3px]"
+                style={vars({ '--total': datos.periodos.length, '--lugar': i / Math.max(1, datos.periodos.length - 1) })}
+              />
+              <header className="flex items-start justify-between gap-2 pt-5 pr-2.5 pl-4">
                 <div>
-                  <h2 className="font-cond text-xl leading-tight font-semibold">{nombrePeriodo(periodo)}</h2>
-                  <p className="text-sm text-suave tabular-nums">
+                  <h2 className="text-[1.375rem] leading-tight font-bold tracking-[-0.03em]">{nombrePeriodo(periodo)}</h2>
+                  <p className="mt-1 text-rotulo text-ceniza tabular-nums">
                     {ids.length} {ids.length === 1 ? 'materia' : 'materias'}, {r.horasSemanales} hs por semana
                   </p>
                 </div>
@@ -236,7 +249,7 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
                 )}
               </header>
 
-              <ul className="mt-3 space-y-2 px-3">
+              <ul className="mt-4 space-y-2 px-3">
                 {ids.map((id) => {
                   const motivos = invalidas.get(id);
                   const horas = MATERIAS_POR_ID[id]?.horasSemanales;
@@ -245,19 +258,17 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
                       key={id}
                       draggable
                       onDragStart={(e) => e.dataTransfer.setData(TIPO_ARRASTRE, id)}
-                      className={`flex cursor-grab items-start rounded-md border py-1.5 pl-2.5 ${
-                        motivos ? 'border-error bg-[#472b38]' : 'border-linea bg-alto'
+                      className={`flex cursor-grab items-start rounded-interior border bg-campo py-2 pr-1 pl-3 active:cursor-grabbing ${
+                        motivos ? 'border-terracota' : 'border-linea-suave'
                       }`}
                     >
-                      <div className="min-w-0 grow">
-                        <p className="font-cond text-[1.0625rem] leading-tight font-semibold text-balance">{nombreMateria(id)}</p>
-                        <p className="text-[0.8125rem] text-suave">
+                      <div className="min-w-0 grow self-center">
+                        <p className="leading-[1.2] font-semibold tracking-[-0.015em] text-balance text-crema">{nombreMateria(id)}</p>
+                        <p className="text-rotulo text-ceniza">
                           {id}, {horas ? `${horas} hs/sem` : '225 hs en total'}
                         </p>
                         {motivos && (
-                          <p className="mt-1 flex gap-1.5 text-sm font-medium text-error">
-                            <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden /> {motivos.join('. ')}
-                          </p>
+                          <Alerta className="mt-1.5 text-rotulo">{motivos.join('. ')}</Alerta>
                         )}
                       </div>
                       <button
@@ -276,7 +287,7 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
               <div className="p-3">
                 <select
                   aria-label={`Agregar materia a ${nombrePeriodo(periodo)}`}
-                  className="campo w-full max-md:min-h-11"
+                  className="campo w-full"
                   value=""
                   disabled={!opciones.length}
                   onChange={(e) => e.target.value && ubicar(e.target.value, periodo)}
@@ -292,9 +303,12 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
                 </select>
               </div>
 
-              <div className="mt-auto border-t border-linea px-3 py-2.5 text-sm">
-                <p className="font-medium text-destraba">Al terminar se habilitan</p>
-                <p className="mt-0.5 text-suave">
+              <div className="mt-auto border-t border-linea-suave px-4 py-3.5 text-rotulo">
+                <p className="font-medium text-crema">
+                  <Punto tipo="destraba" />
+                  Al terminar se habilitan
+                </p>
+                <p className="mt-1 text-ceniza">
                   {r.nuevasAlTerminar.length ? `${r.nuevasAlTerminar.map(nombreMateria).join(', ')}.` : 'Ninguna nueva.'}
                 </p>
               </div>
@@ -305,10 +319,12 @@ export function PlanificadorCursadas({ datos, cambiar, reemplazar, avisar, pregu
           type="button"
           disabled={datos.periodos.length >= MAXIMO_PERIODOS}
           onClick={() => cambiar((d) => ({ ...d, periodos: [...d.periodos, siguientePeriodo(d.periodos.at(-1)!)] }))}
-          className="flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-lg border-2 border-dashed border-linea px-4 font-medium text-suave hover:border-suave hover:text-texto md:w-44"
+          className="flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-tarjeta border border-dashed border-linea-fuerte px-4 font-medium text-papel transition-colors duration-200 hover:border-ambar hover:text-ambar md:w-48"
         >
           <Plus size={18} aria-hidden /> Agregar cuatrimestre
         </button>
+      </div>
+      </div>
       </div>
     </>
   );

@@ -1,4 +1,4 @@
-import { Download, RotateCcw, Upload } from 'lucide-react';
+import { ChevronDown, Download, RotateCcw, Upload } from 'lucide-react';
 import { useRef } from 'react';
 import type { DatosGuardados } from '../types';
 import { datosIniciales, descargarJson, validarJson } from '../utils/backup';
@@ -12,8 +12,14 @@ interface Props {
   preguntar: (p: Pregunta) => void;
 }
 
+const OPCION =
+  'flex min-h-12 w-full items-center gap-3 rounded-interior px-3 text-left font-medium text-crema transition-colors duration-200 hover:bg-campo';
+
+/** Menú "Mi progreso": exportar, importar y reiniciar. */
 export function BackupButtons({ datos, reemplazar, avisar, preguntar }: Props) {
   const archivo = useRef<HTMLInputElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const cerrar = () => menu.current?.hidePopover();
 
   const importar = async (file: File) => {
     let texto: string;
@@ -38,28 +44,57 @@ export function BackupButtons({ datos, reemplazar, avisar, preguntar }: Props) {
   };
 
   return (
-    <div className="flex gap-1.5">
-      <button type="button" className="boton" title="Exportar JSON" onClick={() => descargarJson(datos)}>
-        <Download size={16} aria-hidden /> <span className="max-md:sr-only">Exportar JSON</span>
+    <>
+      <button type="button" className="boton whitespace-nowrap max-md:px-4" popoverTarget="menu-progreso">
+        Mi progreso <ChevronDown size={16} aria-hidden />
       </button>
-      <button type="button" className="boton" title="Importar JSON" onClick={() => archivo.current?.click()}>
-        <Upload size={16} aria-hidden /> <span className="max-md:sr-only">Importar JSON</span>
-      </button>
-      <button
-        type="button"
-        className="boton"
-        title="Reiniciar progreso"
-        onClick={() =>
-          preguntar({
-            titulo: '¿Reiniciar todo el progreso?',
-            texto: 'Se borran los estados de las materias, el plan de cursadas y el de finales. Si querés guardarlos, exportá el JSON antes.',
-            accion: 'Reiniciar',
-            alConfirmar: () => reemplazar(datosIniciales(), 'Progreso reiniciado.'),
-          })
-        }
+      <div
+        ref={menu}
+        id="menu-progreso"
+        popover="auto"
+        className="menu flota w-[min(21rem,calc(100vw-2rem))] rounded-formulario border border-linea bg-placa p-2.5 text-papel"
       >
-        <RotateCcw size={16} aria-hidden /> <span className="max-md:sr-only">Reiniciar</span>
-      </button>
+        <p className="px-3 pt-1.5 pb-2.5 text-rotulo text-ceniza">
+          Se guarda solo en este navegador. Exportalo para tener una copia o pasarlo a otro dispositivo.
+        </p>
+        <button
+          type="button"
+          className={OPCION}
+          onClick={() => {
+            descargarJson(datos);
+            cerrar();
+          }}
+        >
+          <Download size={18} className="text-ceniza" aria-hidden /> Exportar JSON
+        </button>
+        <button
+          type="button"
+          className={OPCION}
+          onClick={() => {
+            archivo.current?.click();
+            cerrar();
+          }}
+        >
+          <Upload size={18} className="text-ceniza" aria-hidden /> Importar JSON
+        </button>
+        <div className="mx-3 my-1.5 h-px bg-linea-suave" />
+        <button
+          type="button"
+          className={OPCION}
+          onClick={() => {
+            cerrar();
+            preguntar({
+              titulo: '¿Reiniciar todo el progreso?',
+              texto:
+                'Se borran los estados de las materias, el plan de cursadas y el de finales. Si querés guardarlos, exportá el JSON antes.',
+              accion: 'Reiniciar',
+              alConfirmar: () => reemplazar(datosIniciales(), 'Progreso reiniciado.'),
+            });
+          }}
+        >
+          <RotateCcw size={18} className="text-terracota" aria-hidden /> Reiniciar
+        </button>
+      </div>
       <input
         ref={archivo}
         type="file"
@@ -72,6 +107,6 @@ export function BackupButtons({ datos, reemplazar, avisar, preguntar }: Props) {
           if (file) void importar(file);
         }}
       />
-    </div>
+    </>
   );
 }
